@@ -4,7 +4,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
 import { db } from "@/lib/db";
-import { checkEntitlement } from "@/lib/monetization/entitlements";
+import { checkEntitlement, recordUsage } from "@/lib/monetization/entitlements";
 import {
   optimizeLinkedInSection,
   type LinkedInImprovementGoal,
@@ -239,6 +239,14 @@ export async function POST(req: NextRequest) {
         userId: session.userId,
         ...updateData,
       },
+    });
+
+    await recordUsage({
+      userId: session.userId,
+      featureKey: "LINKEDIN_OPTIMIZATION",
+      operationType: "OPTIMIZATION",
+      provider: "ai",
+      model: String(sectionType),
     });
 
     return NextResponse.json({

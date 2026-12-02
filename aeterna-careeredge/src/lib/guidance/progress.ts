@@ -11,7 +11,9 @@ export type ProgressEventType =
   | "JOB_APPLIED"
   | "INTERVIEW_SCHEDULED"
   | "READINESS_REPORT_GENERATED"
-  | "SPRINT_TASK_COMPLETED";
+  | "SOP_CREATED"
+  | "APPLICATION_STATUS_UPDATED"
+  | "ROLE_FIT_ANALYZED";
 
 export interface TrackProgressEventParams {
   userId: string;

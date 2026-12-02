@@ -5,6 +5,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
 import { db } from "@/lib/db";
 import { generateApplicationPack } from "@/lib/applications/pack";
+import {
+  checkEntitlement,
+  recordUsage,
+  withQuotaLock,
+} from "@/lib/monetization/entitlements";
 
 export async function GET(
   req: NextRequest,
@@ -55,15 +60,40 @@ export async function GET(
       });
     }
 
-    // Otherwise generate a fresh pack
-    const pack = await generateApplicationPack(session.userId, {
-      jobId: targetJobId,
-      jobTitle: targetTitle,
-      companyName: targetCompany,
-      jobUrl: targetUrl,
+    // Otherwise generate a fresh pack (gated by APPLICATION_PACK entitlement)
+    const packResult = await withQuotaLock(session.userId, "APPLICATION_PACK", async () => {
+      const entitlement = await checkEntitlement(session.userId, "APPLICATION_PACK");
+      if (!entitlement.allowed) {
+        return { blocked: true as const, entitlement };
+      }
+      const pack = await generateApplicationPack(session.userId, {
+        jobId: targetJobId,
+        jobTitle: targetTitle,
+        companyName: targetCompany,
+        jobUrl: targetUrl,
+      });
+      await recordUsage({
+        userId: session.userId,
+        featureKey: "APPLICATION_PACK",
+        operationType: "GENERATION",
+        provider: "ai",
+        model: "pack",
+      });
+      return { blocked: false as const, pack };
     });
 
-    return NextResponse.json(pack);
+    if (packResult.blocked) {
+      return NextResponse.json(
+        {
+          error: packResult.entitlement.reason,
+          quotaExhausted: true,
+          meter: packResult.entitlement.meter,
+        },
+        { status: 402 }
+      );
+    }
+
+    return NextResponse.json(packResult.pack);
   } catch (error) {
     console.error("Error generating application pack:", error);
     return NextResponse.json(
@@ -96,14 +126,39 @@ export async function POST(
     const targetCompany = body.companyName || app?.companyName || "Employer";
     const targetUrl = body.jobUrl || app?.jobUrl || undefined;
 
-    const pack = await generateApplicationPack(session.userId, {
-      jobId: targetJobId,
-      jobTitle: targetTitle,
-      companyName: targetCompany,
-      jobUrl: targetUrl,
+    const packResult = await withQuotaLock(session.userId, "APPLICATION_PACK", async () => {
+      const entitlement = await checkEntitlement(session.userId, "APPLICATION_PACK");
+      if (!entitlement.allowed) {
+        return { blocked: true as const, entitlement };
+      }
+      const pack = await generateApplicationPack(session.userId, {
+        jobId: targetJobId,
+        jobTitle: targetTitle,
+        companyName: targetCompany,
+        jobUrl: targetUrl,
+      });
+      await recordUsage({
+        userId: session.userId,
+        featureKey: "APPLICATION_PACK",
+        operationType: "GENERATION",
+        provider: "ai",
+        model: "pack",
+      });
+      return { blocked: false as const, pack };
     });
 
-    return NextResponse.json(pack);
+    if (packResult.blocked) {
+      return NextResponse.json(
+        {
+          error: packResult.entitlement.reason,
+          quotaExhausted: true,
+          meter: packResult.entitlement.meter,
+        },
+        { status: 402 }
+      );
+    }
+
+    return NextResponse.json(packResult.pack);
   } catch (error) {
     console.error("Error regenerating application pack:", error);
     return NextResponse.json(

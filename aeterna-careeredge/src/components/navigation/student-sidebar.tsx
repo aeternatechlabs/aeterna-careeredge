@@ -21,7 +21,6 @@ import {
   LogOut,
   Network,
   ShieldCheck,
-  Zap,
   HelpCircle,
   Sparkles,
   ChevronDown,
@@ -55,20 +54,20 @@ const PRIMARY_SECTIONS: NavSection[] = [
     items: [
       { label: "Resume Studio", href: "/resume/studio", icon: Sparkles, featureId: "resume-studio" },
       { label: "LinkedIn Builder", href: "/linkedin", icon: Network, featureId: "linkedin-optimizer" },
+      { label: "SOP Builder", href: "/dashboard/sop-builder", icon: BookOpen, featureId: "sop-builder" },
     ],
   },
   {
     title: "Jobs",
     items: [
       { label: "Job Match", href: "/jobs", icon: BriefcaseBusiness, featureId: "job-matches" },
-      { label: "Applications", href: "/applications", icon: ClipboardList, featureId: "applications-tracker" },
-      { label: "Role Fit Explorer", href: "/role-fit-explorer", icon: Compass, featureId: "role-fit-explorer" },
+      { label: "Applications", href: "/dashboard/application-tracker", icon: ClipboardList, featureId: "applications-tracker" },
+      { label: "Role Fit Explorer", href: "/dashboard/role-fit-explorer", icon: Compass, featureId: "role-fit-explorer" },
     ],
   },
   {
     title: "Track",
     items: [
-      { label: "30-Day Sprints", href: "/sprints", icon: Zap, featureId: "employability-sprints" },
       { label: "Interview Prep", href: "/interview-prep", icon: HelpCircle, featureId: "interview-prep" },
       { label: "Pricing & Plans", href: "/pricing", icon: Sparkles, featureId: "pricing" },
     ],
@@ -77,10 +76,6 @@ const PRIMARY_SECTIONS: NavSection[] = [
 
 const MORE_SECTION: NavItem[] = [
   { label: "1-on-1 Counselling", href: "/counselling", icon: CalendarDays, featureId: "career-counselling" },
-];
-
-const COMING_SOON_SECTION: NavItem[] = [
-  { label: "SOP Builder", href: "/sop", icon: BookOpen, featureId: "sop-builder" },
 ];
 
 interface StudentSidebarProps {
@@ -100,7 +95,6 @@ export function StudentSidebar({
   const pathname = currentPath || "";
   const [pendingPath, setPendingPath] = useState<string | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
-  const [soonOpen, setSoonOpen] = useState(false);
 
   // Clear optimistic navigation once pathname updates
   useEffect(() => {
@@ -277,29 +271,6 @@ export function StudentSidebar({
           {(!isCollapsed ? moreOpen : true) && (
             <div className="space-y-1">
               {MORE_SECTION.map((item) => renderNavItem(item))}
-            </div>
-          )}
-        </div>
-
-        {/* Collapsible "Coming Soon" Group (Quiet at Bottom) */}
-        <div className="pt-2 border-t border-[#F0DEDA] space-y-1">
-          {!isCollapsed ? (
-            <button
-              type="button"
-              onClick={() => setSoonOpen(!soonOpen)}
-              className="w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#907D79] hover:text-[#59413F] transition-colors"
-            >
-              <span>Coming Soon</span>
-              <ChevronDown
-                size={14}
-                className={`transition-transform duration-200 ${soonOpen ? "rotate-180" : ""}`}
-              />
-            </button>
-          ) : null}
-
-          {(!isCollapsed ? soonOpen : false) && (
-            <div className="space-y-1">
-              {COMING_SOON_SECTION.map((item) => renderNavItem(item, true))}
             </div>
           )}
         </div>

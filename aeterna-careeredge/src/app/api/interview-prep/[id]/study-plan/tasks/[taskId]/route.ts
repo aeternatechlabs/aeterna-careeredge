@@ -18,7 +18,6 @@ export async function PATCH(
     const body = (await req.json().catch(() => null)) as {
       status?: "PENDING" | "COMPLETED" | "DEFERRED" | "SKIPPED";
       scheduledDate?: string | null;
-      syncToSprint?: boolean;
     } | null;
 
     if (!body) {
@@ -31,7 +30,6 @@ export async function PATCH(
       taskId,
       status: body.status,
       scheduledDate: body.scheduledDate,
-      syncToSprint: body.syncToSprint,
     });
 
     if (!result.ok) {

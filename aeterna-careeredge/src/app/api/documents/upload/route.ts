@@ -3,6 +3,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
+import { checkEntitlement } from "@/lib/monetization/entitlements";
 import {
   storeStudentDocument,
   ALLOWED_MIME_TYPES,
@@ -18,6 +19,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: "Authentication required to upload documents." },
         { status: 401 }
+      );
+    }
+
+    const entitlement = await checkEntitlement(session.userId, "EVIDENCE_ITEMS");
+    if (!entitlement.allowed) {
+      return NextResponse.json(
+        {
+          error: entitlement.reason,
+          quotaExhausted: true,
+          meter: entitlement.meter,
+        },
+        { status: 402 }
       );
     }
 

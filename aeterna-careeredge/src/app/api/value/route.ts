@@ -21,7 +21,6 @@ export async function GET(req: NextRequest) {
       applications,
       packsCount,
       truthChecks,
-      sprintPlans,
     ] = await Promise.all([
       db.evidenceItem.count({ where: { userId } }),
       db.studentSkill.findMany({ where: { userId } }),
@@ -29,7 +28,6 @@ export async function GET(req: NextRequest) {
       db.jobApplication.findMany({ where: { userId } }),
       db.applicationPack.count({ where: { userId } }),
       db.truthCheckResult.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, take: 1 }),
-      db.sprintPlan.count({ where: { userId, status: "ACTIVE" } }),
     ]);
 
     const totalSkills = skills.length;
@@ -61,7 +59,6 @@ export async function GET(req: NextRequest) {
         applicationsTracked: applications.length,
         applicationsSubmitted: applicationsApplied,
         interviewsProgressed: interviewsScheduled,
-        activeSprints: sprintPlans,
         estimatedHoursSaved: hoursSaved,
       },
       latestResume: resumes[0]

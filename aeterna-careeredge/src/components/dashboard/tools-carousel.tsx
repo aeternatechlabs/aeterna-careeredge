@@ -61,13 +61,13 @@ export const CAROUSEL_SLIDES: CarouselSlide[] = [
     imageSrc: "/illustrations/interview-prep.png",
   },
   {
-    id: "sprint",
-    category: "Get ready",
-    title: "30-Day Sprint",
-    description: "Build skills in 30 days.",
-    actionText: "Start Sprint",
-    href: "/sprints",
-    imageSrc: "/illustrations/sprint.png",
+    id: "sop-builder",
+    category: "Create",
+    title: "SOP Builder",
+    description: "Draft and refine your Statement of Purpose.",
+    actionText: "Open SOP Builder",
+    href: "/dashboard/sop-builder",
+    imageSrc: "/illustrations/document-upload.png",
   },
 ];
 

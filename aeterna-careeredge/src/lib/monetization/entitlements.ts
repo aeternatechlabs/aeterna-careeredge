@@ -101,33 +101,38 @@ export async function ensurePlansSeeded(force = false) {
  * Get the current active plan for a student.
  * If none exists, creates an active FREE subscription.
  */
-export async function getUserPlan(userId: string): Promise<{
+export async function getUserPlan(
+  userId: string,
+  dbClient: typeof db = db,
+): Promise<{
   planConfig: PlanConfig;
   status: string;
+  validFrom: Date | null;
   validUntil: Date | null;
   source: string;
 }> {
   try {
-    const sub = await db.userSubscription.findUnique({
+    const sub = await dbClient.userSubscription.findUnique({
       where: { userId },
       include: { plan: true },
     });
 
     const now = new Date();
 
-    // If sub exists and is still valid
+    // Only ACTIVE subscriptions within validUntil window grant paid access
     if (sub && sub.status === "ACTIVE") {
       if (!sub.validUntil || sub.validUntil > now) {
         const config = PLANS[sub.planId] || PLANS.FREE;
         return {
           planConfig: config,
           status: sub.status,
+          validFrom: sub.validFrom,
           validUntil: sub.validUntil,
           source: sub.source,
         };
       } else {
-        // Expired short-term pass or subscription: update status
-        await db.userSubscription.update({
+        // Expired short-term pass or subscription: update status to EXPIRED and fall back to FREE
+        await dbClient.userSubscription.update({
           where: { userId },
           data: { status: "EXPIRED" },
         });
@@ -142,6 +147,7 @@ export async function getUserPlan(userId: string): Promise<{
   return {
     planConfig: freeConfig,
     status: "ACTIVE",
+    validFrom: null,
     validUntil: null,
     source: "DEFAULT_FREE",
   };
@@ -163,14 +169,58 @@ export function getCurrentMonthStart(): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 }
 
+const FEATURE_KEY_ALIASES: Record<string, string[]> = {
+  GUIDE_MESSAGES: ["GUIDE_MESSAGES", "CAREER_GUIDE"],
+  RESUME_CHECK: [
+    "RESUME_CHECK",
+    "RESUME_REVIEW",
+    "resume.analyze_full",
+    "resume.improve_section",
+    "resume.improve_bullet",
+  ],
+  RESUME_REVIEW: [
+    "RESUME_CHECK",
+    "RESUME_REVIEW",
+    "resume.analyze_full",
+    "resume.improve_section",
+    "resume.improve_bullet",
+  ],
+};
+
+// In-process per-user-per-feature mutex to prevent concurrent burst race conditions
+const quotaLocks = new Map<string, Promise<unknown>>();
+export async function withQuotaLock<T>(
+  userId: string,
+  featureKey: string,
+  fn: () => Promise<T>,
+): Promise<T> {
+  const lockKey = `${userId}:${featureKey}`;
+  const prev = quotaLocks.get(lockKey) || Promise.resolve();
+  let release!: () => void;
+  const next = new Promise<void>((r) => {
+    release = r;
+  });
+  quotaLocks.set(lockKey, prev.then(() => next));
+  try {
+    await prev;
+    return await fn();
+  } finally {
+    release();
+    if (quotaLocks.get(lockKey) === next) {
+      quotaLocks.delete(lockKey);
+    }
+  }
+}
+
 /**
  * Check whether a student has remaining quota for an operation.
  */
 export async function checkEntitlement(
   userId: string,
-  featureKey: string
+  featureKey: string,
+  dbClient: typeof db = db,
 ): Promise<EntitlementCheckResult> {
-  const { planConfig } = await getUserPlan(userId);
+  const { planConfig, validFrom, validUntil } = await getUserPlan(userId, dbClient);
   const normalizedKey =
     featureKey === "RESUME_REVIEW"
       ? "RESUME_CHECK"
@@ -180,23 +230,32 @@ export async function checkEntitlement(
   const monthlyLimit =
     planConfig.quotas[featureKey] ??
     planConfig.quotas[normalizedKey] ??
-    (process.env.NODE_ENV !== "production" ? 10 : 0);
+    0;
   const isUnlimited = monthlyLimit === -1;
 
-  const monthStart = getCurrentMonthStart();
-  const resetsAt = getNextMonthlyResetDate();
+  // Placement Pass counts usage across its 45-day window (validFrom -> validUntil)
+  const isPassWindow = planConfig.id === "PLACEMENT_PASS" && validFrom !== null;
+  const cycleStart = isPassWindow ? validFrom! : getCurrentMonthStart();
+  const resetsAt = isPassWindow && validUntil ? validUntil : getNextMonthlyResetDate();
 
-  // Count usage in the current billing cycle
-  const usedCount = await db.usageRecord.count({
-    where: {
-      userId,
-      featureKey,
-      createdAt: { gte: monthStart },
-    },
-  });
+  let usedCount = 0;
+  if (featureKey === "RESUME_CREATION") {
+    usedCount = await dbClient.resume.count({ where: { userId } });
+  } else if (featureKey === "EVIDENCE_ITEMS") {
+    usedCount = await dbClient.storedDocument.count({ where: { userId } });
+  } else {
+    const keys = FEATURE_KEY_ALIASES[featureKey] || [featureKey];
+    usedCount = await dbClient.usageRecord.count({
+      where: {
+        userId,
+        featureKey: keys.length === 1 ? keys[0] : { in: keys },
+        createdAt: { gte: cycleStart },
+      },
+    });
+  }
 
   const remaining = isUnlimited ? 9999 : Math.max(0, monthlyLimit - usedCount);
-  const isExhausted = !isUnlimited && remaining <= 0;
+  const isExhausted = !isUnlimited && (monthlyLimit <= 0 || remaining <= 0);
 
   const meter: UsageMeter = {
     featureKey,
@@ -232,9 +291,19 @@ export async function checkEntitlement(
       };
     }
 
+    const humanFeature = featureKey.toLowerCase().replace(/_/g, " ");
+    const upgradeHint =
+      planConfig.id === "FREE"
+        ? " Upgrade to CareerEdge Pro or Placement Pass for expanded access."
+        : "";
+    const reason =
+      monthlyLimit <= 0
+        ? `${humanFeature} is available on CareerEdge Pro and Placement Pass.${upgradeHint}`
+        : `You have reached your limit of ${monthlyLimit} ${humanFeature} (${usedCount} / ${monthlyLimit} used) on the ${planConfig.displayName} plan. Resets on ${resetsAt.toLocaleDateString("en-IN")}.${upgradeHint}`;
+
     return {
       allowed: false,
-      reason: `You have reached your monthly limit of ${monthlyLimit} ${featureKey.toLowerCase().replace(/_/g, " ")} on the ${planConfig.displayName} plan. Quota resets on ${resetsAt.toLocaleDateString("en-IN")}.`,
+      reason,
       meter,
       plan: planConfig,
     };
@@ -245,6 +314,22 @@ export async function checkEntitlement(
     meter,
     plan: planConfig,
   };
+}
+
+export async function getAllUserUsageMeters(userId: string) {
+  const keys = [
+    "RESUME_CREATION",
+    "EVIDENCE_ITEMS",
+    "RESUME_CHECK",
+    "GUIDE_MESSAGES",
+    "JOB_MATCH",
+    "INTERVIEW_PREP",
+    "APPLICATION_PACK",
+    "SOP_DOCUMENT",
+    "LINKEDIN_OPTIMIZATION",
+  ];
+  const results = await Promise.all(keys.map((k) => checkEntitlement(userId, k)));
+  return results.map((r) => r.meter);
 }
 
 /**

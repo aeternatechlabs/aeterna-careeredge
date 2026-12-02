@@ -215,15 +215,15 @@ export function ValueClient({ studentName }: ValueClientProps) {
               <div className="w-10 h-10 rounded-2xl bg-purple-50 text-purple-700 flex items-center justify-center">
                 <Zap className="w-5 h-5" />
               </div>
-              <h3 className="text-base font-bold text-gray-900">Accountability & Sprints</h3>
+              <h3 className="text-base font-bold text-gray-900">SOP &amp; Application Tracking</h3>
               <p className="text-xs text-gray-700 leading-relaxed">
-                Active 30-day employability sprints ensure your missing skills are bridged into concrete artifacts and audited milestones before applications open.
+                Draft grounded Statements of Purpose and track every job, internship, and university application from preparation to offer.
               </p>
               <Link
-                href="/sprints"
+                href="/dashboard/application-tracker"
                 className="text-xs font-bold text-[#7A0F1F] hover:underline inline-flex items-center gap-1 pt-1"
               >
-                Open 30-Day Sprint &rarr;
+                Open Application Tracker &rarr;
               </Link>
             </div>
           </div>

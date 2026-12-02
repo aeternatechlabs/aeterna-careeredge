@@ -80,41 +80,28 @@ export async function getKitStudyPlanView(kitId: string, userId: string) {
   const kit = await requireOwnedKit(kitId, userId);
   if (!kit) return null;
 
-  const [skillGaps, plans, activeSprint] = await Promise.all([
+  const [skillGaps, plans] = await Promise.all([
     computeSkillGapAnalysis(kitId, userId),
     db.studyPlan.findMany({
       where: { userId, kitId: kit.id },
       orderBy: { createdAt: "desc" },
       take: 1,
     }),
-    db.sprintPlan.findFirst({
-      where: { userId, status: "ACTIVE" },
-      orderBy: { createdAt: "desc" },
-    }),
   ]);
 
   const activePlan = plans[0] ?? null;
-  const [tasks, sprintTasks] = await Promise.all([
-    activePlan
-      ? db.studyPlanTask.findMany({
-          where: { studyPlanId: activePlan.id },
-          orderBy: [{ weekNumber: "asc" }, { dayNumber: "asc" }, { createdAt: "asc" }],
-        })
-      : Promise.resolve([]),
-    activeSprint
-      ? db.sprintTask.findMany({
-          where: { planId: activeSprint.id },
-          select: { title: true },
-        })
-      : Promise.resolve([]),
-  ]);
+  const tasks = activePlan
+    ? await db.studyPlanTask.findMany({
+        where: { studyPlanId: activePlan.id },
+        orderBy: [{ weekNumber: "asc" }, { dayNumber: "asc" }, { createdAt: "asc" }],
+      })
+    : [];
 
   return {
     kitId: kit.id,
     roleTitle: kit.jobTitle,
     domain: kit.domain,
     skillGaps,
-    syncedTaskTitles: sprintTasks.map((st) => st.title),
     studyPlan: activePlan ? { ...activePlan, tasks } : null,
   };
 }
@@ -220,7 +207,6 @@ export async function updateStudyPlanTask(params: {
   taskId: string;
   status?: "PENDING" | "COMPLETED" | "DEFERRED" | "SKIPPED";
   scheduledDate?: string | null;
-  syncToSprint?: boolean;
 }) {
   const kit = await requireOwnedKit(params.kitId, params.userId);
   if (!kit) {
@@ -267,46 +253,5 @@ export async function updateStudyPlanTask(params: {
     },
   });
 
-  // Optional Sprint integration without duplicating existing sprint tasks
-  let sprintSynced = false;
-  let alreadySynced = false;
-  if (params.syncToSprint) {
-    let sprint = await db.sprintPlan.findFirst({
-      where: { userId: params.userId, status: "ACTIVE" },
-      orderBy: { createdAt: "desc" },
-    });
-    if (!sprint) {
-      const endDate = new Date();
-      endDate.setDate(endDate.getDate() + 28);
-      sprint = await db.sprintPlan.create({
-        data: {
-          userId: params.userId,
-          targetProfession: kit.domain || "General",
-          targetRole: kit.jobTitle,
-          endDate,
-          status: "ACTIVE",
-        },
-      });
-    }
-    const existingSprintTask = await db.sprintTask.findFirst({
-      where: { planId: sprint.id, title: updated.title },
-    });
-    if (existingSprintTask) {
-      alreadySynced = true;
-    } else {
-      await db.sprintTask.create({
-        data: {
-          planId: sprint.id,
-          weekNumber: updated.weekNumber,
-          dayNumber: updated.dayNumber ?? 1,
-          title: updated.title,
-          linkedGapType: "MISSING_SKILL",
-          status: updated.status === "COMPLETED" ? "COMPLETED" : "PENDING",
-        },
-      });
-    }
-    sprintSynced = true;
-  }
-
-  return { ok: true as const, task: updated, sprintSynced, alreadySynced };
+  return { ok: true as const, task: updated };
 }

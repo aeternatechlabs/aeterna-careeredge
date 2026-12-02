@@ -57,16 +57,13 @@ export const FEATURE_REGISTRY: Record<string, FeatureDefinition> = {
   "sop-builder": {
     id: "sop-builder",
     name: "Statement of Purpose (SOP)",
-    shortDescription: "Draft university-calibrated Statements of Purpose backed strictly by verified facts.",
-    route: "/sop",
+    shortDescription: "Draft university and program Statements of Purpose backed strictly by verified facts.",
+    route: "/dashboard/sop-builder",
     group: "BUILD",
-    status: "COMING_SOON",
-    badgeLabel: "Coming soon",
-    expectedNote: "In design & development. Backed by university admissions criteria.",
-    relatedFeatureRoute: "/resume",
-    relatedFeatureName: "Resume Builder",
+    status: "AVAILABLE",
+    badgeLabel: "New",
     iconName: "BookOpen",
-    planAccess: "PRO",
+    planAccess: "ALL",
   },
 
   // --- IMPROVE & VERIFY ---
@@ -116,8 +113,8 @@ export const FEATURE_REGISTRY: Record<string, FeatureDefinition> = {
   "applications-tracker": {
     id: "applications-tracker",
     name: "Application Tracker",
-    shortDescription: "Track your job applications, interviews, follow-ups, and tailored packs.",
-    route: "/applications",
+    shortDescription: "Track your job, internship, university, and scholarship applications in one workspace.",
+    route: "/dashboard/application-tracker",
     group: "JOBS",
     status: "AVAILABLE",
     iconName: "ClipboardList",
@@ -126,8 +123,8 @@ export const FEATURE_REGISTRY: Record<string, FeatureDefinition> = {
   "role-fit-explorer": {
     id: "role-fit-explorer",
     name: "Role Fit Explorer",
-    shortDescription: "Benchmark your skills against National Occupational Standards (NOS).",
-    route: "/role-fit-explorer",
+    shortDescription: "Discover career paths aligned with your skills, background, and learning roadmaps.",
+    route: "/dashboard/role-fit-explorer",
     group: "JOBS",
     status: "AVAILABLE",
     iconName: "Compass",
@@ -135,16 +132,6 @@ export const FEATURE_REGISTRY: Record<string, FeatureDefinition> = {
   },
 
   // --- TRACK & ACCELERATE ---
-  "employability-sprints": {
-    id: "employability-sprints",
-    name: "30-Day Placement Sprints",
-    shortDescription: "Structured daily actionable tasks to close critical skill and evidence gaps.",
-    route: "/sprints",
-    group: "TRACK",
-    status: "AVAILABLE",
-    iconName: "Zap",
-    planAccess: "ALL",
-  },
   "interview-prep": {
     id: "interview-prep",
     name: "Interview Prep Kits",
@@ -199,7 +186,7 @@ export const FEATURE_GROUPS: Array<{
   { id: "BUILD", title: "Build & Document", description: "Create your core verified career artifacts" },
   { id: "IMPROVE", title: "Improve & Verify", description: "Ground claims, audit truth, and calibrate for ATS" },
   { id: "JOBS", title: "Explore & Apply", description: "Discover aligned roles and track application packs" },
-  { id: "TRACK", title: "Track & Accelerate", description: "30-day sprints, interview kits, and milestone ledger" },
+  { id: "TRACK", title: "Track & Accelerate", description: "Interview kits, roadmaps, and milestone ledger" },
   { id: "GUIDANCE", title: "Account & System", description: "Subscription, privacy controls, and settings" },
 ];
 

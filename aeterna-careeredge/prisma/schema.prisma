@@ -58,7 +58,7 @@ model User {
   evidenceItems       EvidenceItem[]
   truthCheckResults   TruthCheckResult[]
   roleFitResults      RoleFitResult[]
-  sprintPlans         SprintPlan[]
+  savedRoles          UserSavedRole[]
   applicationPacks      ApplicationPack[]
   interviewPrepKits     InterviewPrepKit[]
   roadmapProgress       StudentRoadmapProgress[]
@@ -356,19 +356,47 @@ model SopDocument {
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  title            String   @default("Statement of Purpose")
+  title            String    @default("Statement of Purpose")
   targetUniversity String?
   targetProgram    String?
+  country          String?
+  degreeLevel      String?
+  fieldOfStudy     String?
+  intake           String?
+  wordLimit        Int?      @default(1000)
+  deadline         DateTime?
+  sopType          String    @default("MASTERS") // "UNDERGRAD" | "MASTERS" | "MBA" | "PHD" | "SCHOLARSHIP" | "INTERNSHIP" | "GENERAL"
+  status           String    @default("DRAFT")   // "DRAFT" | "IN_REVIEW" | "FINAL"
   guidelinesPrompt String?
+  intakeDataJson   String?   // JSON of Step 1-4 background & motivation inputs
+  sectionsJson     String?   // JSON of structured outline sections
   draftContent     String?
-  wordCount        Int?     @default(0)
-  feedback         String?  // JSON review feedback
+  wordCount        Int?      @default(0)
+  feedback         String?   // JSON review feedback
 
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  versions         SopVersion[]
+
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
   @@index([userId])
   @@map("sop_documents")
+}
+
+model SopVersion {
+  id            String      @id @default(cuid())
+  sopId         String
+  sop           SopDocument @relation(fields: [sopId], references: [id], onDelete: Cascade)
+
+  versionNumber Int         @default(1)
+  content       String
+  wordCount     Int         @default(0)
+  note          String?
+
+  createdAt     DateTime    @default(now())
+
+  @@index([sopId])
+  @@map("sop_versions")
 }
 
 model LinkedInProfile {
@@ -454,22 +482,97 @@ model JobApplication {
 
   jobTitle          String
   companyName       String
-  jobListingRefId   String? // References ReferenceJobListing if sourced internally
+  applicationType   String    @default("FULL_TIME") // "FULL_TIME" | "INTERNSHIP" | "UNIVERSITY" | "SCHOLARSHIP" | "FREELANCE" | "OTHER"
+  priority          String    @default("MEDIUM")    // "LOW" | "MEDIUM" | "HIGH" | "URGENT"
+  jobListingRefId   String?   // References ReferenceJobListing if sourced internally
   jobUrl            String?
   location          String?
+  country           String?
   salary            String?
   employmentType    String?
-  applicationStatus String  @default("SAVED") // "SAVED" | "VISITED" | "APPLIED" | "SHORTLISTED" | "INTERVIEWING" | "OFFER" | "REJECTED" | "WITHDRAWN"
+  workMode          String?   // "ONSITE" | "HYBRID" | "REMOTE"
+  source            String?
+  applicationStatus String    @default("INTERESTED") // "INTERESTED" | "PREPARING" | "APPLIED" | "UNDER_REVIEW" | "ASSESSMENT" | "INTERVIEW" | "OFFER_RECEIVED" | "ACCEPTED" | "REJECTED" | "WITHDRAWN"
   appliedDate       DateTime?
-  notes             String?
+  deadline          DateTime?
+  interviewDate     DateTime?
   followUpDate      DateTime?
-  statusHistoryJson String? @default("[]")
+  contactName       String?
+  contactEmail      String?
+  contactPhone      String?
+  notes             String?
+  requirements      String?
+  resumeId          String?
+  sopId             String?
+  coverLetterNote   String?
+  statusHistoryJson String?   @default("[]")
+
+  activities        ApplicationActivity[]
+  tasks             ApplicationTask[]
+  reminders         ApplicationReminder[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([userId])
+  @@index([applicationStatus])
+  @@index([deadline])
   @@map("job_applications")
+}
+
+model ApplicationActivity {
+  id            String         @id @default(cuid())
+  applicationId String
+  application   JobApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  userId        String
+
+  activityType  String         // "CREATED" | "STATUS_CHANGE" | "NOTE" | "INTERVIEW" | "DOCUMENT" | "TASK"
+  title         String
+  detail        String?
+
+  createdAt     DateTime       @default(now())
+
+  @@index([applicationId])
+  @@index([userId])
+  @@map("application_activities")
+}
+
+model ApplicationTask {
+  id            String         @id @default(cuid())
+  applicationId String
+  application   JobApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  userId        String
+
+  title         String
+  dueDate       DateTime?
+  completed     Boolean        @default(false)
+  completedAt   DateTime?
+
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([applicationId])
+  @@index([userId])
+  @@map("application_tasks")
+}
+
+model ApplicationReminder {
+  id            String         @id @default(cuid())
+  applicationId String
+  application   JobApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  userId        String
+
+  reminderType  String         // "DEADLINE" | "INTERVIEW" | "FOLLOW_UP" | "ASSESSMENT"
+  title         String
+  remindAt      DateTime
+  dismissed     Boolean        @default(false)
+
+  createdAt     DateTime       @default(now())
+
+  @@index([applicationId])
+  @@index([userId])
+  @@index([remindAt])
+  @@map("application_reminders")
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -1019,47 +1122,22 @@ model RoleFitResult {
   @@map("role_fit_results")
 }
 
-model SprintPlan {
-  id               String       @id @default(cuid())
-  userId           String
-  user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+model UserSavedRole {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  reportId         String?      // References readiness report if generated from one
-  targetProfession String
-  targetRole       String
-  startDate        DateTime     @default(now())
-  endDate          DateTime
-  status           String       @default("ACTIVE") // "ACTIVE" | "COMPLETED" | "PAUSED"
+  roleSlug  String
+  roleTitle String
+  category  String
+  fitScore  Int?
+  notes     String?
 
-  tasks            SprintTask[]
+  createdAt DateTime @default(now())
 
-  createdAt        DateTime     @default(now())
-  updatedAt        DateTime     @updatedAt
-
+  @@unique([userId, roleSlug])
   @@index([userId])
-  @@map("sprint_plans")
-}
-
-model SprintTask {
-  id            String     @id @default(cuid())
-  planId        String
-  sprintPlan    SprintPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
-
-  weekNumber    Int        // 1 to 4
-  dayNumber     Int?       // 1 to 30
-  title         String
-  description   String?
-  linkedGapType String     // "RESUME_SECTION" | "LINKEDIN_SECTION" | "MISSING_SKILL" | "MISSING_EVIDENCE" | "APPLICATION"
-  status        String     @default("PENDING") // "PENDING" | "COMPLETED" | "SNOOZED"
-  dueDate       DateTime?
-  completedAt   DateTime?
-
-  createdAt     DateTime   @default(now())
-  updatedAt     DateTime   @updatedAt
-
-  @@index([planId])
-  @@index([status])
-  @@map("sprint_tasks")
+  @@map("user_saved_roles")
 }
 
 model ApplicationPack {

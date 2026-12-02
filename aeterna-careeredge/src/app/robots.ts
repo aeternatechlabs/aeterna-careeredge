@@ -24,7 +24,6 @@ export default function robots(): MetadataRoute.Robots {
           "/resume/",
           "/applications/",
           "/jobs/",
-          "/sprints/",
           "/truth-check/",
           "/value/",
           "/evidence-vault/",

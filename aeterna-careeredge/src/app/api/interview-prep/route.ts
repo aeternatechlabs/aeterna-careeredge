@@ -8,6 +8,11 @@ import {
   getOrCreateInterviewKit,
 } from "@/lib/interview/service";
 import { validateInterviewPrepIntake } from "@/lib/interview/validation";
+import {
+  checkEntitlement,
+  recordUsage,
+  withQuotaLock,
+} from "@/lib/monetization/entitlements";
 
 export const dynamic = "force-dynamic";
 
@@ -55,8 +60,34 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const kit = await getOrCreateInterviewKit(session.userId, validation.data);
-    return NextResponse.json(kit);
+    const kitResult = await withQuotaLock(session.userId, "INTERVIEW_PREP", async () => {
+      const entitlement = await checkEntitlement(session.userId, "INTERVIEW_PREP");
+      if (!entitlement.allowed) {
+        return { blocked: true as const, entitlement };
+      }
+      const kit = await getOrCreateInterviewKit(session.userId, validation.data);
+      await recordUsage({
+        userId: session.userId,
+        featureKey: "INTERVIEW_PREP",
+        operationType: "GENERATION",
+        provider: "ai",
+        model: "kit",
+      });
+      return { blocked: false as const, kit };
+    });
+
+    if (kitResult.blocked) {
+      return NextResponse.json(
+        {
+          error: kitResult.entitlement.reason,
+          quotaExhausted: true,
+          meter: kitResult.entitlement.meter,
+        },
+        { status: 402 }
+      );
+    }
+
+    return NextResponse.json(kitResult.kit);
   } catch (error) {
     console.error("Error generating interview prep kit:", error);
     return NextResponse.json(

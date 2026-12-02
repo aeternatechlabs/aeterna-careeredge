@@ -399,7 +399,7 @@ export function PricingClient({ studentName }: PricingClientProps) {
                     <span className="text-xs text-[#6F5A5D] font-medium">/ month</span>
                   </div>
                   <p className="text-xs text-[#6F5A5D] mt-2 leading-relaxed">
-                    Full optimization suite with unlimited resume versions, interview prep kits, and 30-day roadmap sprints.
+                    Full optimization suite with unlimited resume versions, SOP drafts, interview prep kits, and application tracking.
                   </p>
                 </div>
 
@@ -421,7 +421,7 @@ export function PricingClient({ studentName }: PricingClientProps) {
                     <div className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#EBF7F0] text-[#1F8A5B] mt-0.5">
                       <Check className="w-3 h-3 stroke-[3]" />
                     </div>
-                    <span><strong>30-Day Employability Sprints</strong> (5/mo)</span>
+                    <span><strong>AI SOP Builder</strong> &amp; Quality Analysis</span>
                   </li>
                   <li className="flex items-start gap-2.5">
                     <div className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#EBF7F0] text-[#1F8A5B] mt-0.5">
@@ -547,7 +547,7 @@ export function PricingClient({ studentName }: PricingClientProps) {
                     <div className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#EBF7F0] text-[#1F8A5B] mt-0.5">
                       <Check className="w-3 h-3 stroke-[3]" />
                     </div>
-                    <span><strong>10 Employability Sprint Roadmaps</strong></span>
+                    <span><strong>Unlimited SOP Drafts &amp; Role Fit Analysis</strong></span>
                   </li>
                   <li className="flex items-start gap-2.5">
                     <div className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#EBF7F0] text-[#1F8A5B] mt-0.5">
@@ -637,10 +637,10 @@ export function PricingClient({ studentName }: PricingClientProps) {
                     <td className="py-3 px-4 text-center font-bold">50 / pass</td>
                   </tr>
                   <tr>
-                    <td className="py-3 px-4 font-semibold">30-Day Employability Sprints</td>
+                    <td className="py-3 px-4 font-semibold">AI SOP Builder</td>
                     <td className="py-3 px-4 text-center text-[#907D79]">—</td>
-                    <td className="py-3 px-4 text-center font-bold text-[#7A1A2B] bg-[#FDF6F3]">5 / month</td>
-                    <td className="py-3 px-4 text-center font-bold">10 / pass</td>
+                    <td className="py-3 px-4 text-center font-bold text-[#7A1A2B] bg-[#FDF6F3]">Unlimited</td>
+                    <td className="py-3 px-4 text-center font-bold">Unlimited</td>
                   </tr>
                   <tr>
                     <td className="py-3 px-4 font-semibold">1-Click Application Packs</td>

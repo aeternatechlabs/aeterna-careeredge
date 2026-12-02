@@ -81,11 +81,11 @@ export function RoleFitClient({ studentName }: RoleFitClientProps) {
 
           <div className="flex items-center gap-3">
             <Link
-              href="/sprints"
+              href="/dashboard/application-tracker"
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-[#7A0F1F] text-white hover:bg-[#600C18] shadow-sm transition"
             >
-              <Zap className="w-4 h-4 text-[#F2B63D]" />
-              30-Day Sprints
+              Application Tracker
+              <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         </div>
@@ -286,13 +286,10 @@ export function RoleFitClient({ studentName }: RoleFitClientProps) {
                   </div>
 
                   <Link
-                    href={`/sprints?profession=${encodeURIComponent(
-                      selectedProfession
-                    )}&role=${encodeURIComponent(role.roleTitle)}`}
+                    href={`/interview-prep?role=${encodeURIComponent(role.roleTitle)}`}
                     className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl font-bold bg-[#F2B63D] text-gray-900 hover:bg-[#e0a632] shadow-sm transition"
                   >
-                    <Zap className="w-3.5 h-3.5 text-[#7A0F1F]" />
-                    Start 30-Day Sprint
+                    Build Learning Path
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>

@@ -25,7 +25,6 @@ export interface StudentContextSnapshot {
   savedJobsCount: number;
   activeApplicationsCount: number;
   overdueFollowUpsCount: number;
-  activeSprintTasksDue: number;
 }
 
 export const NEXT_ACTION_RULES: Array<{
@@ -103,22 +102,8 @@ export const NEXT_ACTION_RULES: Array<{
       title: "Follow up on job applications",
       description: `You have ${ctx.overdueFollowUpsCount} job follow-up dates due in your Application Tracker.`,
       actionLabel: "View Tracker",
-      actionRoute: "/applications",
+      actionRoute: "/dashboard/application-tracker",
       badgeText: "Action Due",
-    }),
-  },
-  {
-    id: "SPRINT_DAILY_TASK",
-    priority: 7,
-    condition: (ctx) => ctx.activeSprintTasksDue > 0,
-    buildAction: (ctx) => ({
-      id: "SPRINT_DAILY_TASK",
-      priority: 7,
-      title: "Complete today's sprint task",
-      description: `You have ${ctx.activeSprintTasksDue} task ready in your 30-day Gap-to-Action Sprint.`,
-      actionLabel: "Open Sprint",
-      actionRoute: "/sprints",
-      badgeText: "30-Day Sprint",
     }),
   },
   {

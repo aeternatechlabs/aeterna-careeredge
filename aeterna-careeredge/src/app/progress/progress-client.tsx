@@ -54,8 +54,12 @@ export function ProgressClient({ studentName }: ProgressClientProps) {
         return { label: "Resume Created", color: "bg-purple-50 text-purple-700 border-purple-200", icon: FileText };
       case "EVIDENCE_ADDED":
         return { label: "Evidence Added", color: "bg-amber-50 text-amber-800 border-amber-200", icon: ShieldCheck };
-      case "SPRINT_TASK_COMPLETED":
-        return { label: "Sprint Task", color: "bg-indigo-50 text-indigo-700 border-indigo-200", icon: Zap };
+      case "SOP_CREATED":
+        return { label: "SOP Created", color: "bg-indigo-50 text-indigo-700 border-indigo-200", icon: FileText };
+      case "APPLICATION_STATUS_UPDATED":
+        return { label: "Application Updated", color: "bg-emerald-50 text-emerald-800 border-emerald-200", icon: Briefcase };
+      case "ROLE_FIT_ANALYZED":
+        return { label: "Role Fit Analyzed", color: "bg-amber-50 text-amber-800 border-amber-200", icon: Award };
       case "READINESS_REPORT_GENERATED":
         return { label: "Readiness / Kit", color: "bg-rose-50 text-rose-700 border-rose-200", icon: Award };
       default:
@@ -108,7 +112,7 @@ export function ProgressClient({ studentName }: ProgressClientProps) {
 
         {/* Filters */}
         <div className="bg-white rounded-2xl border border-gray-200 p-2 shadow-sm flex items-center gap-2 overflow-x-auto scrollbar-none">
-          {["ALL", "JOB_APPLIED", "SPRINT_TASK_COMPLETED", "EVIDENCE_ADDED", "RESUME_CREATED", "READINESS_REPORT_GENERATED"].map((f) => (
+          {["ALL", "JOB_APPLIED", "SOP_CREATED", "APPLICATION_STATUS_UPDATED", "ROLE_FIT_ANALYZED", "EVIDENCE_ADDED", "RESUME_CREATED", "READINESS_REPORT_GENERATED"].map((f) => (
             <button
               key={f}
               onClick={() => setFilterType(f)}
@@ -135,7 +139,7 @@ export function ProgressClient({ studentName }: ProgressClientProps) {
             <Layers className="w-10 h-10 text-gray-400 mx-auto" />
             <h3 className="text-base font-bold text-gray-900">No events logged yet</h3>
             <p className="text-xs text-gray-700 max-w-md mx-auto">
-              Your actions in CareerEdge—such as saving a job, completing a sprint task, or adding proof artifacts—will automatically record here.
+              Your actions in CareerEdge—such as saving an application, drafting an SOP, or adding proof artifacts—will automatically record here.
             </p>
           </div>
         ) : (

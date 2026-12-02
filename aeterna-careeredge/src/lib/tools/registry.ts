@@ -167,18 +167,6 @@ export const TOOL_REGISTRY: Record<string, ToolDefinition> = {
     isImplemented: true,
     helpKey: "career-readiness-report",
   },
-  "gap-to-action-sprint": {
-    id: "gap-to-action-sprint",
-    name: "Gap-to-Action Sprint",
-    tagline: "A 30-day plan turning your skill & profile gaps into small daily wins.",
-    category: "STRATEGY_GROWTH",
-    planAccess: "PREMIUM",
-    route: "/sprints",
-    requiredPassportFields: ["academicDomain", "skills", "preferredJobRole"],
-    iconName: "Target",
-    isImplemented: true,
-    helpKey: "gap-to-action-sprint",
-  },
   "pricing-plans": {
     id: "pricing-plans",
     name: "Plans & Upgrades",

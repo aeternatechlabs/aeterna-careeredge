@@ -20,7 +20,7 @@ const PROTECTED_PREFIXES = [
   "/jobs",
   "/applications",
   "/role-fit-explorer",
-  "/sprints",
+  "/sop",
   "/interview-prep",
   "/counselling",
   "/pricing",

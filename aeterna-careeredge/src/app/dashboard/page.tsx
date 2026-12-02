@@ -50,7 +50,7 @@ async function getDashboardUserData(userId: string) {
     .order("updatedAt", { ascending: false })
     .limit(5);
 
-  // 5. Fetch counts in parallel
+  // 5. Fetch counts & module previews in parallel
   const [
     { count: educationsCount },
     { count: skillsCount },
@@ -61,6 +61,10 @@ async function getDashboardUserData(userId: string) {
     { count: applicationsCount },
     { count: evidenceCount },
     { count: prepKitsCount },
+    { data: recentSops },
+    { data: recentApplications },
+    { data: savedRoles },
+    { data: recentActivities },
   ] = await Promise.all([
     supabase.from("education_records").select("*", { count: "exact", head: true }).eq("userId", userId),
     supabase.from("student_skills").select("*", { count: "exact", head: true }).eq("userId", userId),
@@ -71,6 +75,30 @@ async function getDashboardUserData(userId: string) {
     supabase.from("job_applications").select("*", { count: "exact", head: true }).eq("userId", userId),
     supabase.from("evidence_items").select("*", { count: "exact", head: true }).eq("userId", userId),
     supabase.from("interview_prep_kits").select("*", { count: "exact", head: true }).eq("userId", userId),
+    supabase
+      .from("sop_documents")
+      .select("id, title, targetUniversity, status, wordCount, updatedAt")
+      .eq("userId", userId)
+      .order("updatedAt", { ascending: false })
+      .limit(4),
+    supabase
+      .from("job_applications")
+      .select("id, jobTitle, companyName, applicationStatus, deadline, interviewDate, updatedAt")
+      .eq("userId", userId)
+      .order("updatedAt", { ascending: false })
+      .limit(5),
+    supabase
+      .from("user_saved_roles")
+      .select("roleSlug, roleTitle, category, fitScore")
+      .eq("userId", userId)
+      .order("createdAt", { ascending: false })
+      .limit(4),
+    supabase
+      .from("progress_events")
+      .select("id, eventType, title, description, createdAt")
+      .eq("userId", userId)
+      .order("createdAt", { ascending: false })
+      .limit(5),
   ]);
 
   return {
@@ -81,6 +109,10 @@ async function getDashboardUserData(userId: string) {
     profile: profile || null,
     storedDocuments: storedDocuments || [],
     resumes: resumes || [],
+    recentSops: recentSops || [],
+    recentApplications: recentApplications || [],
+    savedRoles: savedRoles || [],
+    recentActivities: recentActivities || [],
     _count: {
       educations: educationsCount || 0,
       skills: skillsCount || 0,

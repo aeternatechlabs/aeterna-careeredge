@@ -1,14 +1,5 @@
-// src/app/sop/page.tsx
 import { redirect } from "next/navigation";
-import { getSession } from "@/lib/session";
-import { ComingSoonPage } from "@/components/ui/coming-soon-page";
-import { FEATURE_REGISTRY } from "@/config/features";
 
-export default async function SopPage() {
-  const session = await getSession();
-  if (!session) redirect("/login");
-
-  const feature = FEATURE_REGISTRY["sop-builder"];
-
-  return <ComingSoonPage studentName={session.name || "Student"} feature={feature} />;
+export default function SopRedirectPage() {
+  redirect("/dashboard/sop-builder");
 }

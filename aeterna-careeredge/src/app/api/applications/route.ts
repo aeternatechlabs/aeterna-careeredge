@@ -1,6 +1,3 @@
-// src/app/api/applications/route.ts
-// Job Applications list & create API
-
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
 import {
@@ -8,6 +5,15 @@ import {
   createOrUpdateApplication,
   type ApplicationStatus,
 } from "@/lib/applications/service";
+
+export const dynamic = "force-dynamic";
+
+function parseDateOrNull(val: unknown): Date | null | undefined {
+  if (val === undefined) return undefined;
+  if (val === null || val === "") return null;
+  const d = new Date(String(val));
+  return Number.isNaN(d.getTime()) ? undefined : d;
+}
 
 export async function GET(req: NextRequest) {
   try {
@@ -24,7 +30,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     console.error("Error listing applications:", error);
     return NextResponse.json(
-      { error: "Failed to list job applications" },
+      { error: "Failed to list applications" },
       { status: 500 }
     );
   }
@@ -38,33 +44,47 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    if (!body.jobTitle || !body.companyName) {
+    if (!body?.jobTitle || !body?.companyName) {
       return NextResponse.json(
-        { error: "jobTitle and companyName are required" },
+        { error: "Role/program title and company/institution are required" },
         { status: 400 }
       );
     }
 
     const application = await createOrUpdateApplication(session.userId, {
       id: body.id,
-      jobTitle: body.jobTitle,
-      companyName: body.companyName,
+      jobTitle: String(body.jobTitle).trim(),
+      companyName: String(body.companyName).trim(),
+      applicationType: body.applicationType,
+      priority: body.priority,
       jobListingRefId: body.jobListingRefId,
       jobUrl: body.jobUrl,
       location: body.location,
+      country: body.country,
       salary: body.salary,
       employmentType: body.employmentType,
+      workMode: body.workMode,
+      source: body.source,
       applicationStatus: body.applicationStatus,
-      appliedDate: body.appliedDate ? new Date(body.appliedDate) : undefined,
+      appliedDate: parseDateOrNull(body.appliedDate),
+      deadline: parseDateOrNull(body.deadline),
+      interviewDate: parseDateOrNull(body.interviewDate),
+      followUpDate: parseDateOrNull(body.followUpDate),
+      contactName: body.contactName,
+      contactEmail: body.contactEmail,
+      contactPhone: body.contactPhone,
       notes: body.notes,
-      followUpDate: body.followUpDate ? new Date(body.followUpDate) : undefined,
+      requirements: body.requirements,
+      resumeId: body.resumeId,
+      sopId: body.sopId,
+      coverLetterNote: body.coverLetterNote,
     });
 
     return NextResponse.json(application);
   } catch (error) {
     console.error("Error creating application:", error);
     return NextResponse.json(
-      { error: "Failed to create application" },
+      { error: "Failed to save application" },
       { status: 500 }
     );
   }

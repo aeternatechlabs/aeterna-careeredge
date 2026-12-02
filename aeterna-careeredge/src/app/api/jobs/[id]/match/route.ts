@@ -6,6 +6,11 @@ import { getSession } from "@/lib/session";
 import { jobProvider } from "@/lib/jobs/provider";
 import { matchStudentToJob } from "@/lib/jobs/matching";
 import { trackProgressEvent } from "@/lib/guidance/progress";
+import {
+  checkEntitlement,
+  recordUsage,
+  withQuotaLock,
+} from "@/lib/monetization/entitlements";
 
 export async function POST(
   request: Request,
@@ -24,7 +29,35 @@ export async function POST(
       return NextResponse.json({ error: "Job listing not found" }, { status: 404 });
     }
 
-    const matchResult = await matchStudentToJob(session.userId, job);
+    const lockedResult = await withQuotaLock(session.userId, "JOB_MATCH", async () => {
+      const entitlement = await checkEntitlement(session.userId, "JOB_MATCH");
+      if (!entitlement.allowed) {
+        return { blocked: true as const, entitlement };
+      }
+
+      const matchResult = await matchStudentToJob(session.userId, job);
+      await recordUsage({
+        userId: session.userId,
+        featureKey: "JOB_MATCH",
+        operationType: "JOB_MATCH",
+        provider: "local",
+        model: "deterministic",
+      });
+      return { blocked: false as const, matchResult };
+    });
+
+    if (lockedResult.blocked) {
+      return NextResponse.json(
+        {
+          error: lockedResult.entitlement.reason,
+          quotaExhausted: true,
+          meter: lockedResult.entitlement.meter,
+        },
+        { status: 402 }
+      );
+    }
+
+    const { matchResult } = lockedResult;
 
     // Track progress event
     await trackProgressEvent({

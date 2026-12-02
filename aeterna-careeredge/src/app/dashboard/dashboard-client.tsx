@@ -93,6 +93,36 @@ interface DashboardUser {
     status?: string;
     updatedAt: string | Date;
   }>;
+  recentSops?: Array<{
+    id: string;
+    title: string;
+    targetUniversity?: string | null;
+    status?: string | null;
+    wordCount?: number | null;
+    updatedAt: string;
+  }>;
+  recentApplications?: Array<{
+    id: string;
+    jobTitle: string;
+    companyName: string;
+    applicationStatus: string;
+    deadline?: string | null;
+    interviewDate?: string | null;
+    updatedAt: string;
+  }>;
+  savedRoles?: Array<{
+    roleSlug: string;
+    roleTitle: string;
+    category: string;
+    fitScore?: number | null;
+  }>;
+  recentActivities?: Array<{
+    id: string;
+    eventType: string;
+    title: string;
+    description?: string | null;
+    createdAt: string;
+  }>;
   _count?: {
     educations: number;
     skills: number;
@@ -146,7 +176,6 @@ export function DashboardClient({ user }: DashboardClientProps) {
       savedJobsCount: 0,
       activeApplicationsCount: applicationCount,
       overdueFollowUpsCount: 0,
-      activeSprintTasksDue: 0,
     };
   }, [user.profile, score, educationCount, skillCount, evidenceCount, resumeCount, applicationCount]);
 
@@ -176,9 +205,9 @@ export function DashboardClient({ user }: DashboardClientProps) {
       {
         id: "step-2",
         stepNumber: 2,
-        title: "Choose a Target Role",
+        title: "Explore Role Fit",
         isComplete: Boolean(user.profile?.preferredJobRole),
-        route: "/role-fit-explorer",
+        route: "/dashboard/role-fit-explorer",
       },
       {
         id: "step-3",
@@ -190,23 +219,23 @@ export function DashboardClient({ user }: DashboardClientProps) {
       {
         id: "step-4",
         stepNumber: 4,
-        title: "Optimize LinkedIn",
+        title: "Draft SOP",
         isComplete: false,
-        route: "/linkedin",
+        route: "/dashboard/sop-builder",
       },
       {
         id: "step-5",
         stepNumber: 5,
-        title: "Explore Jobs",
+        title: "Track Applications",
         isComplete: applicationCount > 0,
-        route: "/jobs",
+        route: "/dashboard/application-tracker",
       },
       {
         id: "step-6",
         stepNumber: 6,
-        title: "Start Sprint",
+        title: "Prepare Interviews",
         isComplete: false,
-        route: "/sprints",
+        route: "/interview-prep",
       },
     ];
   }, [user.profile, resumeCount, applicationCount]);
@@ -293,7 +322,7 @@ export function DashboardClient({ user }: DashboardClientProps) {
             {/* Left: Greeting, target role */}
             <div className="space-y-1.5 min-w-0">
               <h1 className="font-heading text-xl sm:text-2xl font-extrabold tracking-tight text-[#2A1417]">
-                Welcome back, {firstName} 👋
+                Welcome back, {firstName}
               </h1>
 
               <p className="text-xs sm:text-sm text-[#6F5A5D] leading-relaxed">
@@ -302,23 +331,31 @@ export function DashboardClient({ user }: DashboardClientProps) {
               </p>
             </div>
 
-            {/* Right on desktop / Bottom on mobile: Action Buttons */}
-            <div className="flex items-center gap-2.5 shrink-0 w-full md:w-auto">
-              <button
-                type="button"
-                onClick={() => setIsUploadModalOpen(true)}
-                className="inline-flex flex-1 md:flex-initial items-center justify-center gap-1.5 rounded-full bg-[#7A1A2B] px-5 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#650B19] active:bg-[#4C0915] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A1A2B]"
-              >
-                <Upload size={13} className="text-white" aria-hidden="true" />
-                <span>Upload Resume</span>
-              </button>
-
+            {/* Right on desktop / Bottom on mobile: Quick Actions */}
+            <div className="flex flex-wrap items-center gap-2 shrink-0 w-full md:w-auto">
               <Link
-                href="/onboarding?from=dashboard"
-                className="inline-flex flex-1 md:flex-initial items-center justify-center gap-1.5 rounded-full border border-[#2B1B1B]/20 bg-white px-5 py-2 text-xs font-bold text-[#2A1417] shadow-2xs hover:bg-[#FFF9F7] active:bg-[#F9E8E8] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A1A2B]"
+                href="/resume/studio"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#7A1A2B] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#650B19] transition"
               >
-                <Pencil size={13} className="text-[#6F5A5D]" aria-hidden="true" />
-                <span>Edit Profile</span>
+                Create Resume
+              </Link>
+              <Link
+                href="/dashboard/sop-builder"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#D8C5B8] bg-white px-3.5 py-2 text-xs font-semibold text-[#2A1417] hover:border-[#7A1A2B] transition"
+              >
+                Create SOP
+              </Link>
+              <Link
+                href="/dashboard/role-fit-explorer"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#D8C5B8] bg-white px-3.5 py-2 text-xs font-semibold text-[#2A1417] hover:border-[#7A1A2B] transition"
+              >
+                Explore Roles
+              </Link>
+              <Link
+                href="/dashboard/application-tracker"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#D8C5B8] bg-white px-3.5 py-2 text-xs font-semibold text-[#2A1417] hover:border-[#7A1A2B] transition"
+              >
+                Add Application
               </Link>
             </div>
           </div>
@@ -350,21 +387,154 @@ export function DashboardClient({ user }: DashboardClientProps) {
         />
 
         {/* ============================================================
-            SECTION 6: YOUR FILES (Recent Resumes & Document Upload Box)
+            SECTION 6: WORKSPACE OVERVIEW (Applications, SOP Drafts, Saved Roles, Activity)
+        ============================================================ */}
+        <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          {/* Active Applications & Deadlines */}
+          <div className="rounded-2xl border border-[#E6D6CE] bg-white p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-heading text-base font-bold text-[#2B1B1B]">
+                Application Overview
+              </h2>
+              <Link href="/dashboard/application-tracker" className="text-xs font-semibold text-[#7A0F1F] hover:underline">
+                Open Tracker &rarr;
+              </Link>
+            </div>
+            {(user.recentApplications || []).length === 0 ? (
+              <p className="text-xs text-[#59413F] py-3">
+                No active applications tracked yet. Add jobs, internships, or university deadlines to stay organized.
+              </p>
+            ) : (
+              <div className="divide-y divide-[#F0E4DA]">
+                {(user.recentApplications || []).map((app) => (
+                  <div key={app.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[#2B1B1B] truncate">{app.jobTitle}</p>
+                      <p className="text-[11px] text-[#59413F] truncate">{app.companyName}</p>
+                    </div>
+                    <span className="rounded-md bg-[#FAF6F2] border border-[#E6D6CE] px-2 py-0.5 text-[10px] font-semibold text-[#59413F] shrink-0">
+                      {app.applicationStatus.replace(/_/g, " ")}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* SOP Drafts */}
+          <div className="rounded-2xl border border-[#E6D6CE] bg-white p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-heading text-base font-bold text-[#2B1B1B]">
+                Recent SOP Drafts
+              </h2>
+              <Link href="/dashboard/sop-builder" className="text-xs font-semibold text-[#7A0F1F] hover:underline">
+                Open SOP Builder &rarr;
+              </Link>
+            </div>
+            {(user.recentSops || []).length === 0 ? (
+              <p className="text-xs text-[#59413F] py-3">
+                No Statements of Purpose yet. Start from scratch, upload an existing draft, or generate with AI.
+              </p>
+            ) : (
+              <div className="divide-y divide-[#F0E4DA]">
+                {(user.recentSops || []).map((sop) => (
+                  <Link
+                    key={sop.id}
+                    href={`/dashboard/sop-builder/${encodeURIComponent(sop.id)}`}
+                    className="py-2.5 flex items-center justify-between gap-3 text-xs hover:bg-[#FFF8F0]/50 rounded-lg px-1"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[#2B1B1B] truncate">{sop.title}</p>
+                      <p className="text-[11px] text-[#59413F] truncate">
+                        {sop.targetUniversity || "Draft"} • {sop.wordCount ?? 0} words
+                      </p>
+                    </div>
+                    <span className="text-[11px] font-semibold text-[#7A0F1F] shrink-0">Edit</span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Saved Career Roles */}
+          <div className="rounded-2xl border border-[#E6D6CE] bg-white p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-heading text-base font-bold text-[#2B1B1B]">
+                Saved Career Roles
+              </h2>
+              <Link href="/dashboard/role-fit-explorer" className="text-xs font-semibold text-[#7A0F1F] hover:underline">
+                Explore Role Fit &rarr;
+              </Link>
+            </div>
+            {(user.savedRoles || []).length === 0 ? (
+              <p className="text-xs text-[#59413F] py-3">
+                No saved roles yet. Run a Career Fit Analysis to compare roles and identify skill gaps.
+              </p>
+            ) : (
+              <div className="divide-y divide-[#F0E4DA]">
+                {(user.savedRoles || []).map((role) => (
+                  <Link
+                    key={role.roleSlug}
+                    href={`/dashboard/role-fit-explorer/${encodeURIComponent(role.roleSlug)}`}
+                    className="py-2.5 flex items-center justify-between gap-3 text-xs hover:bg-[#FFF8F0]/50 rounded-lg px-1"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[#2B1B1B] truncate">{role.roleTitle}</p>
+                      <p className="text-[11px] text-[#59413F]">{role.category}</p>
+                    </div>
+                    {typeof role.fitScore === "number" && (
+                      <span className="rounded-md bg-emerald-50 text-emerald-800 px-2 py-0.5 text-[10px] font-bold shrink-0">
+                        {role.fitScore}% alignment
+                      </span>
+                    )}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Recent Activity */}
+          <div className="rounded-2xl border border-[#E6D6CE] bg-white p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-heading text-base font-bold text-[#2B1B1B]">
+                Recent Activity
+              </h2>
+              <Link href="/progress" className="text-xs font-semibold text-[#7A0F1F] hover:underline">
+                Full Ledger &rarr;
+              </Link>
+            </div>
+            {(user.recentActivities || []).length === 0 ? (
+              <p className="text-xs text-[#59413F] py-3">
+                Your actions across resumes, SOPs, applications, and role fit will appear here.
+              </p>
+            ) : (
+              <div className="divide-y divide-[#F0E4DA]">
+                {(user.recentActivities || []).map((ev) => (
+                  <div key={ev.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[#2B1B1B] truncate">{ev.title}</p>
+                      {ev.description && (
+                        <p className="text-[11px] text-[#59413F] truncate">{ev.description}</p>
+                      )}
+                    </div>
+                    <span className="text-[11px] text-[#765F5D] shrink-0">
+                      {new Date(ev.createdAt).toLocaleDateString()}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* ============================================================
+            SECTION 7: YOUR FILES (Recent Resumes & Document Upload Box)
         ============================================================ */}
         <YourFilesSection
           resumes={user.resumes}
           storedDocuments={user.storedDocuments}
           onOpenUploadModal={() => setIsUploadModalOpen(true)}
         />
-
-        {/* ============================================================
-            SECTION 7: COMING-SOON MESSAGE
-        ============================================================ */}
-        <div className="flex items-center justify-center gap-2 pt-2 pb-4 text-center text-xs text-[#907D79]">
-          <Lightbulb size={14} className="text-[#F2B33D] shrink-0" aria-hidden="true" />
-          <span>Coming soon: more AI-powered tools to boost your career journey.</span>
-        </div>
       </div>
 
       {/* Global Upload Resume Modal */}
