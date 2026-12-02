@@ -25,7 +25,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import type { LearningResourceEntry } from "@/lib/interview/resources/types";
+import type { StudentResourceItem } from "@/lib/interview/resources/service";
 import {
   buildRoadmapGraphData,
   buildTopicLookup,
@@ -144,12 +144,16 @@ function GraphCanvasControls({
 function InteractiveRoadmapInner({
   kitId,
   domain,
+  initialTopicId,
+  onTopicChange,
 }: {
   kitId: string;
   domain?: string | null;
+  initialTopicId?: string;
+  onTopicChange?: (topicId: string) => void;
 }) {
   const [data, setData] = useState<RoadmapViewResponse | null>(null);
-  const [resources, setResources] = useState<LearningResourceEntry[]>([]);
+  const [resources, setResources] = useState<StudentResourceItem[]>([]);
   const [initialLoading, setInitialLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -176,6 +180,13 @@ function InteractiveRoadmapInner({
 
     if (currentSelected && allTopics.some((t) => t.id === currentSelected)) {
       return currentSelected;
+    }
+
+    if (initialTopicId) {
+      const byUrl = allTopics.find(
+        (t) => t.id === initialTopicId || t.slug === initialTopicId
+      );
+      if (byUrl) return byUrl.id;
     }
 
     if (typeof window !== "undefined") {
@@ -208,9 +219,11 @@ function InteractiveRoadmapInner({
         const [rmRes, resRes] = await Promise.all([
           fetch(`/api/interview-prep/${encodeURIComponent(kitId)}/roadmap`, {
             credentials: "include",
+            cache: "no-store",
           }),
           fetch(`/api/interview-prep/${encodeURIComponent(kitId)}/resources`, {
             credentials: "include",
+            cache: "no-store",
           }),
         ]);
         if (!rmRes.ok) {
@@ -250,8 +263,14 @@ function InteractiveRoadmapInner({
   useEffect(() => {
     let cancelled = false;
     Promise.all([
-      fetch(`/api/interview-prep/${encodeURIComponent(kitId)}/roadmap`, { credentials: "include" }),
-      fetch(`/api/interview-prep/${encodeURIComponent(kitId)}/resources`, { credentials: "include" }),
+      fetch(`/api/interview-prep/${encodeURIComponent(kitId)}/roadmap`, {
+        credentials: "include",
+        cache: "no-store",
+      }),
+      fetch(`/api/interview-prep/${encodeURIComponent(kitId)}/resources`, {
+        credentials: "include",
+        cache: "no-store",
+      }),
     ])
       .then(async ([rmRes, resRes]) => {
         if (!rmRes.ok) throw new Error("Failed to load interactive roadmap");
@@ -321,9 +340,19 @@ function InteractiveRoadmapInner({
         setFocusSequence((n) => n + 1);
         setMobileDetailOpen(true);
       }
+      onTopicChange?.(entry?.topic.slug || topicId);
     },
-    [kitId, lookup]
+    [kitId, lookup, onTopicChange]
   );
+
+  useEffect(() => {
+    if (!mobileDetailOpen) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileDetailOpen(false);
+    };
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, [mobileDetailOpen]);
 
   const { nodes, edges } = useMemo(
     () =>
@@ -454,6 +483,28 @@ function InteractiveRoadmapInner({
     }
   };
 
+  const handleResourceProgress = async (
+    resourceId: string,
+    patch: { saved?: boolean; studied?: boolean; reportedBroken?: boolean }
+  ) => {
+    try {
+      const res = await fetch(
+        `/api/interview-prep/${encodeURIComponent(kitId)}/resources/progress`,
+        {
+          method: "PATCH",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ resourceId, ...patch }),
+        }
+      );
+      if (res.ok) {
+        await fetchRoadmapAndResources(true);
+      }
+    } catch {
+      // Non-fatal
+    }
+  };
+
   const handleResetFiltersAndView = () => {
     setSearch("");
     setPriorityFilter("ALL");
@@ -524,7 +575,7 @@ function InteractiveRoadmapInner({
   return (
     <div className="space-y-4">
       {/* Progress & Filter Header */}
-      <div className="bg-white rounded-2xl border border-[#F0DEDA] p-4 sm:p-5 shadow-sm space-y-3.5">
+      <div className="bg-white rounded-xl border border-[#E6D6CE] p-4 sm:p-5 space-y-3.5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -649,20 +700,20 @@ function InteractiveRoadmapInner({
 
         {/* Legend */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-[#59413F] bg-[#FFF8F0] rounded-xl px-3 py-2 border border-[#F0DEDA]">
+          <span className="inline-flex items-center gap-1.5 font-medium">
+            <span className="w-2.5 h-2.5 rounded-sm bg-[#FFF8E6] border border-[#F2B63D]" /> Core
+          </span>
+          <span className="inline-flex items-center gap-1.5 font-medium">
+            <span className="w-2.5 h-2.5 rounded-sm bg-white border border-[#D8C5B8]" /> Optional
+          </span>
           <span className="inline-flex items-center gap-1 font-medium">
             <Lock className="w-3 h-3 text-[#6B5754]" /> Locked
           </span>
           <span className="inline-flex items-center gap-1 font-medium">
-            <span className="w-2.5 h-2.5 rounded-sm bg-white border border-[#D8C5B8]" /> Available
+            <Play className="w-3 h-3 text-[#7A0F1F]" /> In progress
           </span>
           <span className="inline-flex items-center gap-1 font-medium">
-            <Play className="w-3 h-3 text-[#7A0F1F]" /> In Progress
-          </span>
-          <span className="inline-flex items-center gap-1 font-medium">
-            <CheckCircle2 className="w-3 h-3 text-[#2E9E5B]" /> Completed
-          </span>
-          <span className="inline-flex items-center gap-1 font-medium">
-            <span className="w-2.5 h-2.5 rounded-sm border-2 border-[#7A0F1F]" /> Selected
+            <CheckCircle2 className="w-3 h-3 text-[#2E9E5B]" /> Done
           </span>
           <span className="inline-flex items-center gap-1 font-medium">
             <Bookmark className="w-3 h-3 fill-[#F2B63D] text-[#7A0F1F]" /> Bookmarked
@@ -670,14 +721,14 @@ function InteractiveRoadmapInner({
         </div>
       </div>
 
-      {/* Interactive Graph + Detail Panel Split */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      {/* Interactive Graph + 420px Topic Sidebar Split */}
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_420px] gap-4 items-start">
         {/* Left: Connected Graph Canvas OR Accessible Mobile/List View */}
-        <div className="lg:col-span-7 space-y-3">
+        <div className="min-w-0 space-y-3">
           {viewMode === "GRAPH" ? (
             <div
               data-testid="roadmap-graph-canvas"
-              className="w-full h-[520px] sm:h-[600px] lg:h-[680px] rounded-2xl border-2 border-[#E6D6CE] bg-[#FFF8F0] overflow-hidden shadow-sm relative"
+              className="w-full h-[520px] sm:h-[600px] lg:h-[680px] rounded-xl border border-[#D8C5B8] bg-[#FFF8F0] overflow-hidden relative"
             >
               <ReactFlow
                 nodes={nodes}
@@ -819,11 +870,11 @@ function InteractiveRoadmapInner({
           </div>
         </div>
 
-        {/* Right: Dedicated Sticky Learning Experience Detail Panel (Bottom Sheet/Drawer on Mobile/Tablet) */}
+        {/* Right: 420px Topic Sidebar (Bottom Sheet on Mobile/Tablet) */}
         <div
-          className={`lg:col-span-5 lg:sticky lg:top-4 ${
+          className={`lg:sticky lg:top-4 ${
             mobileDetailOpen
-              ? "fixed inset-0 z-40 bg-[#2B1B1B]/60 flex items-end sm:items-center justify-center sm:p-4 lg:static lg:z-auto lg:bg-transparent lg:block lg:p-0"
+              ? "fixed inset-0 z-40 bg-[#2B1B1B]/60 flex items-end justify-center lg:static lg:z-auto lg:bg-transparent lg:block lg:p-0"
               : "hidden lg:block"
           }`}
         >
@@ -842,6 +893,7 @@ function InteractiveRoadmapInner({
               onChangeNoteDraft={setNoteDraft}
               onSelectTopic={handleSelectTopic}
               onUpdateTopic={handleUpdateTopic}
+              onResourceProgress={handleResourceProgress}
               onSubmitExercise={handleSubmitExercise}
               onCloseMobileDrawer={() => setMobileDetailOpen(false)}
             />
@@ -855,13 +907,22 @@ function InteractiveRoadmapInner({
 export function InteractiveRoadmap({
   kitId,
   domain,
+  initialTopicId,
+  onTopicChange,
 }: {
   kitId: string;
   domain?: string | null;
+  initialTopicId?: string;
+  onTopicChange?: (topicId: string) => void;
 }) {
   return (
     <ReactFlowProvider>
-      <InteractiveRoadmapInner kitId={kitId} domain={domain} />
+      <InteractiveRoadmapInner
+        kitId={kitId}
+        domain={domain}
+        initialTopicId={initialTopicId}
+        onTopicChange={onTopicChange}
+      />
     </ReactFlowProvider>
   );
 }

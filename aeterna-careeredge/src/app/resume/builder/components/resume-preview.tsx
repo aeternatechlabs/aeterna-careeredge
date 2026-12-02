@@ -103,54 +103,61 @@ export function ResumePreview({
   const sidebarSections = visibleSections.filter((s) => sidebarSectionTypes.has(s.type));
   const mainSections = visibleSections.filter((s) => !sidebarSectionTypes.has(s.type));
 
+  const scale = !isPrintMode && zoom ? zoom / 100 : 1;
+
   return (
     <div
-      id="resume-document-container"
-      className={`resume-print-container relative mx-auto transition-all duration-150 ${
-        isPrintMode
-          ? "w-full max-w-none border-0 shadow-none rounded-none p-0 min-h-0 bg-transparent"
-          : `min-h-[1050px] max-w-[820px] rounded-2xl border border-[#EBDDD1] shadow-md ${marginClass}`
-      }`}
-      style={{
-        backgroundColor: style.colors.background,
-        color: style.colors.body,
-        fontFamily: bodyFont,
-        fontSize: `${style.fontSizes.body}px`,
-        lineHeight: style.spacing.lineHeight,
-        transform: !isPrintMode && zoom && zoom !== 100 ? `scale(${zoom / 100})` : undefined,
-        transformOrigin: "top center",
-      }}
+      className={isPrintMode ? "w-full" : "mx-auto"}
+      style={
+        !isPrintMode
+          ? {
+              width: `${Math.round(794 * scale)}px`,
+            }
+          : undefined
+      }
     >
-      {/* ── Page Boundary Guides (Desktop Live Preview) ────────────────── */}
-      {!isPrintMode && (
-        <>
-          <div
-            className="absolute left-0 right-0 pointer-events-none flex items-center justify-between border-b-2 border-dashed border-rose-400 text-rose-700 text-[10px] font-bold px-4 py-0.5 z-20"
-            style={{ top: "1123px" }}
-            title="Standard A4 Page 1 Boundary (1123px cutoff)"
-          >
-            <span className="bg-rose-50 border border-rose-300 px-2 py-0.5 rounded shadow-xs">
-              Page 1 / Page 2 Boundary (Content below spills into Page 2)
-            </span>
-            <span className="bg-rose-50 border border-rose-300 px-2 py-0.5 rounded shadow-xs">
-              A4 Page 1 End
-            </span>
-          </div>
+      <div
+        id="resume-document-container"
+        className={`resume-print-container relative transition-all duration-150 ${
+          isPrintMode
+            ? "w-full max-w-none border-0 shadow-none rounded-none p-0 min-h-0 bg-transparent"
+            : `min-h-[1123px] rounded-sm border border-[#DFD2C7] shadow-lg ${marginClass}`
+        }`}
+        style={{
+          width: !isPrintMode ? "794px" : undefined,
+          backgroundColor: style.colors.background,
+          color: style.colors.body,
+          fontFamily: bodyFont,
+          fontSize: `${style.fontSizes.body}px`,
+          lineHeight: style.spacing.lineHeight,
+          transform: !isPrintMode && scale !== 1 ? `scale(${scale})` : undefined,
+          transformOrigin: "top left",
+        }}
+      >
+        {/* ── Subtle Page Boundary Guide (Desktop Live Preview) ────────────────── */}
+        {!isPrintMode && !style.page?.fitToOnePage && (
+          <>
+            <div
+              className="absolute left-0 right-0 pointer-events-none flex items-center justify-end border-b border-dashed border-stone-300 text-stone-500 text-[10px] font-medium px-3 py-0.5 z-20"
+              style={{ top: "1123px" }}
+              title="Standard A4 Page 1 Boundary"
+            >
+              <span className="bg-white/95 border border-stone-200 px-2 py-0.5 rounded text-[9px] uppercase tracking-wider">
+                Page 2 starts below
+              </span>
+            </div>
 
-          <div
-            className="absolute left-0 right-0 pointer-events-none flex items-center justify-between border-b-2 border-dashed border-rose-400 text-rose-700 text-[10px] font-bold px-4 py-0.5 z-20"
-            style={{ top: "2246px" }}
-            title="Standard A4 Page 2 Boundary (2246px cutoff)"
-          >
-            <span className="bg-rose-50 border border-rose-300 px-2 py-0.5 rounded shadow-xs">
-              Page 2 / Page 3 Boundary
-            </span>
-            <span className="bg-rose-50 border border-rose-300 px-2 py-0.5 rounded shadow-xs">
-              A4 Page 2 End
-            </span>
-          </div>
-        </>
-      )}
+            <div
+              className="absolute left-0 right-0 pointer-events-none flex items-center justify-end border-b border-dashed border-stone-300 text-stone-500 text-[10px] font-medium px-3 py-0.5 z-20"
+              style={{ top: "2246px" }}
+              title="Standard A4 Page 2 Boundary"
+            >
+              <span className="bg-white/95 border border-stone-200 px-2 py-0.5 rounded text-[9px] uppercase tracking-wider">
+                Page 3 starts below
+              </span>
+            </div>
+          </>
+        )}
 
       {/* ── Document Header ────────────────────────────────────────────── */}
       {style.templateId === "creative-portfolio" && (
@@ -330,6 +337,7 @@ export function ResumePreview({
           ))}
         </div>
       )}
+      </div>
     </div>
   );
 }

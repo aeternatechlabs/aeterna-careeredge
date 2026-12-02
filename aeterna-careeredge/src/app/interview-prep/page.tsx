@@ -24,19 +24,54 @@ export default async function InterviewPrepPage({
     redirect("/login");
   }
 
-  const [kits, passportPreview, resolved] = await Promise.all([
+  const [kits, passportPreview, resolved, publishedResRows] = await Promise.all([
     listUserInterviewKits(session.userId).catch(() => []),
     getInterviewPassportPreview(session.userId),
     searchParams,
+    db.learningResource
+      .findMany({
+        where: { reviewStatus: "PUBLISHED" },
+        select: { accessClassification: true, subtopicsJson: true },
+      })
+      .catch(() => []),
   ]);
+
+  const FREE_ACCESS = new Set([
+    "COMPLETELY_FREE",
+    "FREE_ACCOUNT_REQUIRED",
+    "FREE_WITH_PAID_CERT",
+  ]);
+  const publishedResourceStats: Record<string, { free: number; paid: number }> = {};
+  for (const row of publishedResRows) {
+    if (!row.subtopicsJson) continue;
+    try {
+      const tags = JSON.parse(row.subtopicsJson);
+      if (!Array.isArray(tags)) continue;
+      const slugsForRow = new Set(
+        tags
+          .filter((t): t is string => typeof t === "string" && t.includes(":"))
+          .map((t) => t.split(":")[0])
+      );
+      const isFree = FREE_ACCESS.has(row.accessClassification);
+      for (const slug of slugsForRow) {
+        if (!publishedResourceStats[slug]) {
+          publishedResourceStats[slug] = { free: 0, paid: 0 };
+        }
+        if (isFree) publishedResourceStats[slug].free += 1;
+        else publishedResourceStats[slug].paid += 1;
+      }
+    } catch {}
+  }
 
   const requestedKitId = typeof resolved.kit === "string" ? resolved.kit : undefined;
   const requestedTab = typeof resolved.tab === "string" ? resolved.tab : undefined;
-  const validTabs = new Set(["OVERVIEW", "ROADMAP", "QUESTIONS_STAR", "MOCK_INTERVIEW", "STUDY_PLAN"]);
+  const requestedTopic = typeof resolved.topic === "string" ? resolved.topic : undefined;
+  const validTabs = new Set(["ROADMAP", "QUESTIONS_STAR", "MOCK_INTERVIEW", "STUDY_PLAN", "RESOURCES", "OVERVIEW"]);
   const initialTab =
     requestedTab && validTabs.has(requestedTab)
-      ? (requestedTab as "OVERVIEW" | "ROADMAP" | "QUESTIONS_STAR" | "MOCK_INTERVIEW" | "STUDY_PLAN")
-      : "OVERVIEW";
+      ? (requestedTab === "OVERVIEW" ? "ROADMAP" : (requestedTab as "ROADMAP" | "QUESTIONS_STAR" | "MOCK_INTERVIEW" | "STUDY_PLAN" | "RESOURCES"))
+      : "ROADMAP";
+  const initialMode = requestedKitId || requestedTab ? "workspace" : "library";
 
   let initialActiveKit: PreparedInterviewKit | null = null;
   if (kits.length > 0) {
@@ -67,6 +102,9 @@ export default async function InterviewPrepPage({
       initialCompany={initialCompany}
       initialDomain={initialDomain}
       initialTab={initialTab}
+      initialTopicId={requestedTopic}
+      initialMode={initialMode}
+      publishedResourceStats={publishedResourceStats}
     />
   );
 }

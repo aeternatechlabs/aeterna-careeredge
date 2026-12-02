@@ -28,8 +28,11 @@ import type {
 } from "@/lib/interview/resources/service";
 import { EmptyState } from "@/components/interview/ui/empty-state";
 import { PageSection } from "@/components/interview/ui/page-section";
+import { PaginationControls } from "@/components/interview/ui/pagination-controls";
 import { StatusBadge, type StatusTone } from "@/components/interview/ui/status-badge";
 import { Toast } from "@/components/interview/ui/toast";
+
+const RESOURCE_PAGE_SIZE = 15;
 
 interface ResourceCatalogueProps {
   kitId: string | null;
@@ -73,6 +76,7 @@ export function ResourceCatalogue({
   const [formatFilter, setFormatFilter] = useState<ResourceFormat | "ALL">("ALL");
   const [accessFilter, setAccessFilter] = useState<AccessClassification | "ALL">("ALL");
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [page, setPage] = useState(1);
 
   const [apiState, setApiState] = useState<{
     kitId: string;
@@ -333,6 +337,14 @@ export function ResourceCatalogue({
     });
   }, [baseResources, search, formatFilter, accessFilter]);
 
+  const totalPages = Math.max(1, Math.ceil(filteredResources.length / RESOURCE_PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const startIndex = (currentPage - 1) * RESOURCE_PAGE_SIZE;
+  const paginatedResources = useMemo(
+    () => filteredResources.slice(startIndex, startIndex + RESOURCE_PAGE_SIZE),
+    [filteredResources, startIndex]
+  );
+
   return (
     <PageSection
       id="resource-catalogue-heading"
@@ -340,7 +352,9 @@ export function ResourceCatalogue({
       summary="Official guides, open courses, and portals matched to your domain. Access terms are labeled honestly."
       action={
         <span className="text-xs font-bold text-[#59413F] bg-[#FFF8F0] border border-[#EBDDD1] px-3 py-1.5 rounded-xl inline-block">
-          {filteredResources.length} resource{filteredResources.length === 1 ? "" : "s"}
+          {filteredResources.length > RESOURCE_PAGE_SIZE
+            ? `Showing ${startIndex + 1}–${Math.min(startIndex + RESOURCE_PAGE_SIZE, filteredResources.length)} of ${filteredResources.length}`
+            : `${filteredResources.length} resource${filteredResources.length === 1 ? "" : "s"}`}
         </span>
       }
     >
@@ -377,7 +391,10 @@ export function ResourceCatalogue({
             <input
               type="search"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
               aria-label="Search learning resources"
               placeholder="Search topic, provider, or keyword..."
               className="w-full min-h-[44px] rounded-xl border border-[#D8C5B8] bg-white pl-9 pr-3 text-sm text-[#2B1B1B]"
@@ -399,7 +416,10 @@ export function ResourceCatalogue({
         >
           <select
             value={formatFilter}
-            onChange={(e) => setFormatFilter(e.target.value as ResourceFormat | "ALL")}
+            onChange={(e) => {
+              setFormatFilter(e.target.value as ResourceFormat | "ALL");
+              setPage(1);
+            }}
             aria-label="Filter by resource format"
             className="w-full min-h-[44px] rounded-xl border border-[#D8C5B8] bg-white px-3 text-sm text-[#2B1B1B]"
           >
@@ -413,7 +433,10 @@ export function ResourceCatalogue({
 
           <select
             value={accessFilter}
-            onChange={(e) => setAccessFilter(e.target.value as AccessClassification | "ALL")}
+            onChange={(e) => {
+              setAccessFilter(e.target.value as AccessClassification | "ALL");
+              setPage(1);
+            }}
             aria-label="Filter by access classification"
             className="w-full min-h-[44px] rounded-xl border border-[#D8C5B8] bg-white px-3 text-sm text-[#2B1B1B]"
           >
@@ -453,6 +476,7 @@ export function ResourceCatalogue({
                   setSearch("");
                   setFormatFilter("ALL");
                   setAccessFilter("ALL");
+                  setPage(1);
                 }}
                 className="min-h-[44px] px-4 py-2 rounded-xl border border-[#7A0F1F] text-[#7A0F1F] text-sm font-bold hover:bg-[#FFF8F0]"
               >
@@ -462,8 +486,9 @@ export function ResourceCatalogue({
           }
         />
       ) : (
+        <>
         <div className="divide-y divide-[#EBDDD1] rounded-2xl border border-[#EBDDD1] overflow-hidden bg-white">
-          {filteredResources.map((res) => {
+          {paginatedResources.map((res) => {
             const accessInfo = ACCESS_META[res.accessClassification] ?? ACCESS_META.UNVERIFIED;
             const prog = progressById[res.id];
             return (
@@ -651,6 +676,13 @@ export function ResourceCatalogue({
             );
           })}
         </div>
+        <PaginationControls
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          ariaLabel="Learning resources pagination"
+        />
+      </>
       )}
     </PageSection>
   );

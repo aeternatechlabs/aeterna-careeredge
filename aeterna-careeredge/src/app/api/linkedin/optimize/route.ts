@@ -5,7 +5,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
 import { db } from "@/lib/db";
 import { checkEntitlement } from "@/lib/monetization/entitlements";
-import { optimizeLinkedInSection, type LinkedInSectionType } from "@/lib/linkedin/optimizer";
+import {
+  optimizeLinkedInSection,
+  type LinkedInImprovementGoal,
+  type LinkedInSectionType,
+} from "@/lib/linkedin/optimizer";
 
 export async function POST(req: NextRequest) {
   try {
@@ -32,6 +36,7 @@ export async function POST(req: NextRequest) {
       sectionType = "HEADLINE",
       currentText: inputCurrentText,
       variation = 1,
+      goal,
       bypassCache = true,
     } = body;
 
@@ -202,6 +207,7 @@ export async function POST(req: NextRequest) {
       course,
       experiences: combinedExperiences,
       variation: typeof variation === "number" ? variation : 1,
+      goal: goal as LinkedInImprovementGoal | undefined,
       bypassCache: Boolean(bypassCache),
     });
 

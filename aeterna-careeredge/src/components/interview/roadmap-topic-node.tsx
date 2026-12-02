@@ -7,27 +7,27 @@ import type { PhaseBandNodeData, TopicNodeData } from "@/lib/interview/roadmap-g
 
 const STATE_STYLES = {
   LOCKED: {
-    card: "bg-[#F8EFE7]/90 border-dashed border-[#CBB9AE] text-[#6B5754]",
+    card: "bg-[#F8EFE7] border-dashed border-[#CBB9AE] text-[#6B5754]",
     badge: "bg-[#EFE2D5] text-[#59413F]",
     label: "Locked",
   },
   AVAILABLE: {
-    card: "bg-white border-solid border-[#D8C5B8] text-[#2B1B1B] hover:border-[#7A0F1F]/60",
+    card: "bg-white border-solid border-[#D8C5B8] text-[#2B1B1B] hover:border-[#7A0F1F]",
     badge: "bg-[#FFF8F0] text-[#59413F] border border-[#E6D6CE]",
     label: "Available",
   },
   IN_PROGRESS: {
-    card: "bg-[#FFF9E8] border-solid border-[#7A0F1F] text-[#2B1B1B] shadow-sm",
+    card: "bg-[#FFF8F0] border-solid border-[#7A0F1F] text-[#2B1B1B]",
     badge: "bg-[#7A0F1F] text-white",
     label: "In Progress",
   },
   NEEDS_REVISION: {
-    card: "bg-amber-50/80 border-solid border-amber-400 text-[#2B1B1B]",
+    card: "bg-amber-50 border-solid border-amber-400 text-[#2B1B1B]",
     badge: "bg-amber-100 text-amber-900 border border-amber-300",
     label: "Needs Review",
   },
   COMPLETED: {
-    card: "bg-emerald-50/75 border-solid border-[#2E9E5B] text-[#2B1B1B]",
+    card: "bg-emerald-50/70 border-solid border-[#2E9E5B] text-[#2B1B1B]",
     badge: "bg-[#2E9E5B] text-white",
     label: "Completed",
   },
@@ -39,13 +39,13 @@ export const RoadmapPhaseBandNode = memo(function RoadmapPhaseBandNode({
   const band = data as PhaseBandNodeData;
   return (
     <div
-      className="rounded-2xl border border-[#E6D6CE] bg-white/95 px-4 py-2.5 shadow-xs pointer-events-none select-none"
+      className="rounded-xl border border-[#E6D6CE] bg-white px-4 py-2.5 pointer-events-none select-none"
       style={{ width: band.bandWidth }}
     >
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center rounded-full bg-[#7A0F1F] text-[#F2B63D] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">
+            <span className="inline-flex items-center rounded-md bg-[#7A0F1F] text-[#F2B63D] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">
               Phase {band.orderIndex}
             </span>
             <h4 className="font-heading text-xs sm:text-sm font-bold text-[#2B1B1B] truncate">
@@ -72,12 +72,17 @@ export const RoadmapTopicNode = memo(function RoadmapTopicNode({
 }: NodeProps) {
   const node = data as TopicNodeData;
   const style = STATE_STYLES[node.derivedState];
+  const isCore = node.topic.priority === "ESSENTIAL";
+  const cardSurface =
+    node.derivedState === "AVAILABLE" && isCore
+      ? "bg-[#FFF8E6] border-solid border-[#F2B63D] text-[#2B1B1B] hover:border-[#7A0F1F]"
+      : style.card;
 
   return (
     <div
-      className={`relative rounded-2xl border-2 p-3 transition-all ${style.card} ${
+      className={`relative rounded-xl border p-3 transition-colors ${cardSurface} ${
         node.isSelected
-          ? "ring-4 ring-[#7A0F1F]/25 border-[#7A0F1F] shadow-md scale-[1.01]"
+          ? "border-2 border-[#7A0F1F] ring-2 ring-[#F2B63D]/60"
           : ""
       } ${node.isDimmed ? "opacity-35" : "opacity-100"}`}
     >

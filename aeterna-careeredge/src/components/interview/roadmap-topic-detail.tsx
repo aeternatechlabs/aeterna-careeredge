@@ -3,12 +3,14 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
+  ArrowLeft,
   ArrowRight,
   Bookmark,
   BookOpen,
   CheckCircle2,
   Clock,
   ExternalLink,
+  Flag,
   Lightbulb,
   Lock,
   Play,
@@ -17,7 +19,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-import type { LearningResourceEntry } from "@/lib/interview/resources/types";
+import type { StudentResourceItem } from "@/lib/interview/resources/service";
 import type {
   RoadmapExerciseItem,
   RoadmapTopicItem,
@@ -28,7 +30,7 @@ interface RoadmapTopicDetailProps {
   entry: TopicLookupEntry | null;
   lookup: Map<string, TopicLookupEntry>;
   phaseExercises: RoadmapExerciseItem[];
-  resources: LearningResourceEntry[];
+  resources: StudentResourceItem[];
   nextTopic: RoadmapTopicItem | null;
   isStarterPathway: boolean;
   busyId: string | null;
@@ -42,12 +44,29 @@ interface RoadmapTopicDetailProps {
     patch: { status?: string; bookmarked?: boolean; notes?: string | null },
     options?: { feedbackText?: string; focusLearning?: boolean }
   ) => Promise<void>;
+  onResourceProgress?: (
+    resourceId: string,
+    patch: { saved?: boolean; studied?: boolean; reportedBroken?: boolean }
+  ) => Promise<void>;
   onSubmitExercise: (
     exerciseId: string,
     payload: { notes: string; artifactUrl?: string | null }
   ) => Promise<boolean>;
   onCloseMobileDrawer?: () => void;
 }
+
+const FORMAT_LABELS: Record<string, string> = {
+  OFFICIAL_DOCS: "Official docs",
+  FREE_COURSE: "Course",
+  VIDEO: "Video",
+  ARTICLE: "Article",
+  INTERACTIVE: "Interactive",
+  PRACTICE: "Practice",
+  OPEN_SOURCE: "Open source",
+  STANDARDS: "Standards",
+  GOVERNMENT_PORTAL: "Gov portal",
+  UNIVERSITY_OER: "University OER",
+};
 
 const ACCESS_LABELS: Record<string, string> = {
   COMPLETELY_FREE: "Completely Free",
@@ -72,6 +91,7 @@ export function RoadmapTopicDetail({
   onChangeNoteDraft,
   onSelectTopic,
   onUpdateTopic,
+  onResourceProgress,
   onSubmitExercise,
   onCloseMobileDrawer,
 }: RoadmapTopicDetailProps) {
@@ -114,6 +134,13 @@ export function RoadmapTopicDetail({
   }
 
   const { topic, phase, isLocked, derivedState, allPrerequisites, unmetPrerequisites } = entry;
+  const orderedEntries = Array.from(lookup.values());
+  const currentIdx = orderedEntries.findIndex((e) => e.topic.id === topic.id);
+  const prevTopic = currentIdx > 0 ? orderedEntries[currentIdx - 1].topic : null;
+  const nextOrderedTopic =
+    currentIdx >= 0 && currentIdx < orderedEntries.length - 1
+      ? orderedEntries[currentIdx + 1].topic
+      : null;
   const isBusy = busyId === topic.id;
   const isInProgress = topic.status === "IN_PROGRESS" || topic.status === "NEEDS_REVISION";
   const isCompleted = topic.status === "COMPLETED";
@@ -123,23 +150,39 @@ export function RoadmapTopicDetail({
     (ex) => !ex.topicId || ex.topicId === topic.id
   );
 
-  // Match resources from real catalogue data (strictly NO fabricated links)
-  const slugMatchedResources = resources.filter((r) =>
+  // Match ONLY published resources from pre-stored catalogue (strictly NO fabricated links or rejected items)
+  const publishedResources = resources.filter(
+    (r) =>
+      !("reviewStatus" in r) ||
+      !(r as { reviewStatus?: string }).reviewStatus ||
+      (r as { reviewStatus?: string }).reviewStatus === "PUBLISHED"
+  );
+  const slugMatchedResources = publishedResources.filter((r) =>
     r.topicSlugs.includes(topic.slug)
   );
   const topicWords = `${topic.title} ${topic.subtopics.join(" ")}`
     .toLowerCase()
     .split(/[^a-z0-9]+/)
     .filter((w) => w.length >= 4);
-  const keywordMatchedResources =
+  const displayResources =
     slugMatchedResources.length > 0
       ? slugMatchedResources
-      : resources.filter((r) => {
+      : publishedResources.filter((r) => {
           const hay = `${r.title} ${r.description} ${r.subtopics.join(" ")}`.toLowerCase();
           return topicWords.some((w) => hay.includes(w));
         });
-  const displayResources =
-    keywordMatchedResources.length > 0 ? keywordMatchedResources.slice(0, 4) : resources.slice(0, 2);
+
+  const FREE_ACCESS_TYPES = new Set([
+    "COMPLETELY_FREE",
+    "FREE_ACCOUNT_REQUIRED",
+    "FREE_WITH_PAID_CERT",
+  ]);
+  const freeResources = displayResources.filter((r) =>
+    FREE_ACCESS_TYPES.has(r.accessClassification)
+  );
+  const paidResources = displayResources.filter(
+    (r) => !FREE_ACCESS_TYPES.has(r.accessClassification)
+  );
 
   const handleStartOrContinue = async () => {
     if (isLocked && !isCompleted) return;
@@ -199,6 +242,28 @@ export function RoadmapTopicDetail({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          <div className="inline-flex items-center gap-1">
+            <button
+              type="button"
+              disabled={!prevTopic}
+              onClick={() => prevTopic && onSelectTopic(prevTopic.id, { focusDetail: true })}
+              aria-label={prevTopic ? `Previous topic: ${prevTopic.title}` : "No previous topic"}
+              title={prevTopic ? `Previous: ${prevTopic.title}` : "First topic"}
+              className="min-h-[38px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-[#D8C5B8] bg-white text-[#59413F] hover:border-[#7A0F1F] disabled:opacity-35 cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              disabled={!nextOrderedTopic}
+              onClick={() => nextOrderedTopic && onSelectTopic(nextOrderedTopic.id, { focusDetail: true })}
+              aria-label={nextOrderedTopic ? `Next topic: ${nextOrderedTopic.title}` : "No next topic"}
+              title={nextOrderedTopic ? `Next: ${nextOrderedTopic.title}` : "Last topic"}
+              className="min-h-[38px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-[#D8C5B8] bg-white text-[#59413F] hover:border-[#7A0F1F] disabled:opacity-35 cursor-pointer"
+            >
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
           <button
             type="button"
             disabled={isBusy}
@@ -232,30 +297,72 @@ export function RoadmapTopicDetail({
         </div>
       </div>
 
-      {/* Status Pill + Locked Prerequisites Explanation */}
-      <div className="flex flex-wrap items-center gap-2">
-        <span
-          data-testid="topic-detail-status"
-          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${
-            derivedState === "COMPLETED"
-              ? "bg-emerald-100 text-emerald-900"
-              : derivedState === "IN_PROGRESS"
-              ? "bg-[#7A0F1F] text-white"
-              : derivedState === "LOCKED"
-              ? "bg-[#F8EFE7] text-[#59413F] border border-[#CBB9AE]"
-              : derivedState === "NEEDS_REVISION"
-              ? "bg-amber-100 text-amber-900"
-              : "bg-[#FFF0C7] text-[#4C0915]"
-          }`}
+      {/* Status Control: Not started / In progress / Done */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div
+          role="group"
+          aria-label="Topic status"
+          className="inline-flex items-center rounded-lg border border-[#D8C5B8] bg-[#FFF8F0] p-0.5"
         >
-          {derivedState === "COMPLETED" && <CheckCircle2 className="w-3.5 h-3.5" />}
-          {derivedState === "LOCKED" && <Lock className="w-3.5 h-3.5" />}
-          {derivedState === "IN_PROGRESS" && <Play className="w-3.5 h-3.5" />}
-          <span>Status: {derivedState}</span>
-        </span>
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={() =>
+              void onUpdateTopic(
+                topic.id,
+                { status: isLocked ? "NOT_STARTED" : "AVAILABLE" },
+                { feedbackText: "Marked not started." }
+              )
+            }
+            className={`min-h-[34px] px-2.5 rounded-md text-[11px] font-semibold cursor-pointer ${
+              !isInProgress && !isCompleted
+                ? "bg-white text-[#2B1B1B] shadow-2xs"
+                : "text-[#59413F] hover:text-[#2B1B1B]"
+            }`}
+          >
+            Not started
+          </button>
+          <button
+            type="button"
+            disabled={isBusy || isLocked}
+            onClick={() =>
+              void onUpdateTopic(
+                topic.id,
+                { status: "IN_PROGRESS" },
+                { feedbackText: "Topic marked in progress." }
+              )
+            }
+            className={`min-h-[34px] px-2.5 rounded-md text-[11px] font-semibold cursor-pointer disabled:opacity-45 ${
+              isInProgress
+                ? "bg-[#7A0F1F] text-white"
+                : "text-[#59413F] hover:text-[#2B1B1B]"
+            }`}
+          >
+            In progress
+          </button>
+          <button
+            type="button"
+            disabled={isBusy || isLocked}
+            onClick={() =>
+              void onUpdateTopic(
+                topic.id,
+                { status: "COMPLETED" },
+                { feedbackText: "Marked done! Dependent topics updated." }
+              )
+            }
+            className={`min-h-[34px] px-2.5 rounded-md text-[11px] font-semibold cursor-pointer disabled:opacity-45 ${
+              isCompleted
+                ? "bg-[#2E9E5B] text-white"
+                : "text-[#59413F] hover:text-[#2B1B1B]"
+            }`}
+          >
+            Done
+          </button>
+        </div>
+
         {topic.completedAt && (
           <span className="text-[11px] text-[#765F5D]">
-            Completed {new Date(topic.completedAt).toLocaleDateString()}
+            Done {new Date(topic.completedAt).toLocaleDateString()}
           </span>
         )}
       </div>
@@ -570,57 +677,142 @@ export function RoadmapTopicDetail({
           )}
         </div>
 
-        {/* Recommended Learning Resources */}
-        <div className="space-y-2 pt-2 border-t border-[#F0DEDA]">
+        {/* Pre-Stored Curated Learning Resources: FREE vs PAID / FREEMIUM */}
+        <div className="space-y-3 pt-2 border-t border-[#F0DEDA]">
           <p className="text-xs font-bold text-[#2B1B1B] inline-flex items-center gap-1.5">
             <BookOpen className="w-3.5 h-3.5 text-[#7A0F1F]" />
-            <span>Recommended Resources ({displayResources.length})</span>
+            <span>Curated Topic Resources ({displayResources.length})</span>
           </p>
+
           {displayResources.length === 0 ? (
-            <p className="text-[11px] text-[#765F5D]">
-              No curated learning resource matches this topic directly yet. Browse the full Learning
-              Resource Catalogue below.
+            <p className="text-xs text-[#765F5D] rounded-lg border border-[#E6D6CE] bg-[#FFF8F0]/40 p-3">
+              No resources added for this topic yet.
             </p>
           ) : (
-            <div className="space-y-2">
-              {displayResources.map((res) => (
-                <div
-                  key={res.id}
-                  className="rounded-xl border border-[#F0DEDA] bg-[#FFF8F0]/60 p-2.5 flex items-start justify-between gap-2"
-                >
-                  <div className="min-w-0 space-y-1">
-                    <p className="text-xs font-bold text-[#2B1B1B] truncate">{res.title}</p>
-                    <p className="text-[11px] text-[#765F5D]">{res.provider}</p>
-                    <div className="flex flex-wrap gap-1">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-white border border-[#E6D6CE] px-2 py-0.5 text-[10px] font-semibold text-[#59413F]">
-                        {res.accessClassification === "COMPLETELY_FREE" ? (
-                          <ShieldCheck className="w-3 h-3 text-emerald-700" />
-                        ) : (
-                          <ShieldAlert className="w-3 h-3 text-amber-700" />
-                        )}
-                        {ACCESS_LABELS[res.accessClassification] || "Access Unverified"}
-                      </span>
-                      {(res.verificationStatus === "PENDING_REVIEW" ||
-                        res.verificationStatus === "INCONCLUSIVE") && (
-                        <span className="rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-semibold text-amber-900">
-                          {res.verificationStatus === "INCONCLUSIVE"
-                            ? "Link Check Inconclusive"
-                            : "Link Check Pending"}
-                        </span>
-                      )}
-                    </div>
+            <div className="space-y-4">
+              {[
+                { label: "FREE RESOURCES", items: freeResources },
+                { label: "PAID / FREEMIUM RESOURCES", items: paidResources },
+              ]
+                .filter((grp) => grp.items.length > 0)
+                .map((grp) => (
+                  <div key={grp.label} className="space-y-2">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#59413F]">
+                      {grp.label} ({grp.items.length})
+                    </p>
+                    {grp.items.map((res) => {
+                      const prog = res.progress;
+                      const verLabel =
+                        res.verificationStatus === "VERIFIED"
+                          ? "Verified"
+                          : res.verificationStatus === "PENDING_REVIEW"
+                            ? "Link check pending"
+                            : "Unverified";
+                      return (
+                        <div
+                          key={res.id}
+                          className="rounded-xl border border-[#E6D6CE] bg-white p-3 space-y-2"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0 space-y-0.5">
+                              <p className="text-xs font-bold text-[#2B1B1B] leading-snug">
+                                {res.title}
+                              </p>
+                              <p className="text-[11px] text-[#765F5D]">{res.provider}</p>
+                            </div>
+                            <a
+                              href={res.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`Open ${res.title} in new tab`}
+                              title="Open resource"
+                              className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded-lg border border-[#D8C5B8] bg-[#FFF8F0] hover:border-[#7A0F1F] text-[#7A0F1F] shrink-0"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </a>
+                          </div>
+
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap gap-1">
+                              <span className="rounded bg-[#FFF8F0] border border-[#E6D6CE] px-1.5 py-0.5 text-[10px] font-semibold text-[#59413F]">
+                                {FORMAT_LABELS[res.format] || res.format}
+                              </span>
+                              <span className="inline-flex items-center gap-1 rounded bg-white border border-[#E6D6CE] px-1.5 py-0.5 text-[10px] font-semibold text-[#2B1B1B]">
+                                {FREE_ACCESS_TYPES.has(res.accessClassification) ? (
+                                  <ShieldCheck className="w-3 h-3 text-emerald-700" />
+                                ) : (
+                                  <ShieldAlert className="w-3 h-3 text-amber-700" />
+                                )}
+                                {ACCESS_LABELS[res.accessClassification] || "Unverified"}
+                              </span>
+                              <span
+                                className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                                  res.verificationStatus === "VERIFIED"
+                                    ? "bg-emerald-50 text-emerald-800"
+                                    : "bg-amber-50 text-amber-900"
+                                }`}
+                              >
+                                {verLabel}
+                              </span>
+                            </div>
+
+                            {onResourceProgress && (
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  title={prog?.saved ? "Saved" : "Save resource"}
+                                  aria-label={`Save ${res.title}`}
+                                  onClick={() =>
+                                    void onResourceProgress(res.id, { saved: !prog?.saved })
+                                  }
+                                  className={`p-1.5 rounded-lg border text-xs cursor-pointer ${
+                                    prog?.saved
+                                      ? "bg-[#FFF0C7] border-[#F2B63D] text-[#7A0F1F]"
+                                      : "bg-white border-[#E6D6CE] text-[#59413F] hover:border-[#7A0F1F]"
+                                  }`}
+                                >
+                                  <Bookmark className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  title={prog?.studied ? "Studied" : "Mark studied"}
+                                  aria-label={`Mark ${res.title} studied`}
+                                  onClick={() =>
+                                    void onResourceProgress(res.id, { studied: !prog?.studied })
+                                  }
+                                  className={`p-1.5 rounded-lg border text-xs cursor-pointer ${
+                                    prog?.studied
+                                      ? "bg-emerald-50 border-emerald-400 text-emerald-800"
+                                      : "bg-white border-[#E6D6CE] text-[#59413F] hover:border-[#7A0F1F]"
+                                  }`}
+                                >
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  title={prog?.reportedBroken ? "Reported broken" : "Report broken link"}
+                                  aria-label={`Report ${res.title} broken`}
+                                  onClick={() =>
+                                    void onResourceProgress(res.id, {
+                                      reportedBroken: !prog?.reportedBroken,
+                                    })
+                                  }
+                                  className={`p-1.5 rounded-lg border text-xs cursor-pointer ${
+                                    prog?.reportedBroken
+                                      ? "bg-rose-50 border-rose-300 text-rose-700"
+                                      : "bg-white border-[#E6D6CE] text-[#59413F] hover:border-rose-400"
+                                  }`}
+                                >
+                                  <Flag className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
-                  <a
-                    href={res.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="min-h-[34px] px-2.5 py-1 rounded-lg bg-white border border-[#D8C5B8] hover:border-[#7A0F1F] text-[#7A0F1F] text-[11px] font-bold inline-flex items-center gap-1 shrink-0"
-                  >
-                    <span>Open</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                </div>
-              ))}
+                ))}
             </div>
           )}
         </div>

@@ -383,7 +383,7 @@ IMPORTANT PRODUCT INVARIANTS:
         let model = params.model;
         if (isGroq) {
           if (!model || model.includes("grok") || model.includes("gemini") || model.includes("flash")) {
-            model = params.tier === "QUALITY" ? "openai/gpt-oss-120b" : "qwen/qwen3.8-27b";
+            model = params.tier === "QUALITY" ? "llama-3.3-70b-versatile" : "llama-3.1-8b-instant";
           }
         } else {
           if (!model || model.includes("gemini") || model.includes("flash") || model.includes("gpt-oss")) {
@@ -435,6 +435,9 @@ IMPORTANT PRODUCT INVARIANTS:
             });
             if (openAiRes.ok) break;
             if ((openAiRes.status === 503 || openAiRes.status === 429) && attempt === 0) {
+              if (isGroq && openAiRes.status === 429 && model !== "llama-3.1-8b-instant") {
+                model = "llama-3.1-8b-instant";
+              }
               await new Promise((r) => setTimeout(r, 1200));
               continue;
             }

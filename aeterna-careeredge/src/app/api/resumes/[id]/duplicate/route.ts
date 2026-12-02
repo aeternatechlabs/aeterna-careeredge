@@ -6,6 +6,7 @@ import { getSession } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { generateId } from "@/lib/supabase/db-proxy";
 import { db } from "@/lib/db";
+import { checkEntitlement, recordUsage } from "@/lib/monetization/entitlements";
 
 export async function POST(
   req: NextRequest,
@@ -17,8 +18,21 @@ export async function POST(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    const entitlement = await checkEntitlement(session.userId, "RESUME_CREATION");
+    if (!entitlement.allowed) {
+      return NextResponse.json(
+        {
+          error: entitlement.reason,
+          code: "QUOTA_EXHAUSTED",
+          meter: entitlement.meter,
+          planName: entitlement.plan.displayName,
+        },
+        { status: 402 }
+      );
+    }
+
     const { id } = await params;
-    const supabase = getSupabaseAdmin();
+    const supabase = process.env.USE_LOCAL_PRISMA === "true" ? null : getSupabaseAdmin();
     let existing: any = null;
 
     if (supabase) {
@@ -70,6 +84,14 @@ export async function POST(
         data: duplicatePayload,
       });
     }
+
+    await recordUsage({
+      userId: session.userId,
+      featureKey: "RESUME_CREATION",
+      operationType: "RESUME_DUPLICATE",
+      provider: "system",
+      model: "internal",
+    });
 
     return NextResponse.json({ resume: duplicated }, { status: 201 });
   } catch (err: unknown) {

@@ -106,6 +106,14 @@ export async function createPasswordResetToken(
   };
 }
 
+function parseTimestampMs(value: Date | string): number {
+  if (value instanceof Date) return value.getTime();
+  const s = String(value).trim();
+  // Postgres `timestamp without time zone` omits the trailing `Z`; treat bare ISO timestamps as UTC.
+  const hasTz = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(s);
+  return new Date(hasTz ? s : `${s}Z`).getTime();
+}
+
 /**
  * Validates a password reset token.
  * Verifies hash match, single-use validity, and expiry.
@@ -121,31 +129,40 @@ export async function verifyPasswordResetToken(
 
   const record = await db.passwordResetToken.findUnique({
     where: { tokenHash },
-    include: { user: { select: { id: true, email: true } } },
   });
 
   if (!record) {
     return { valid: false, error: "Invalid or nonexistent password reset link." };
   }
 
-  if (record.usedAt !== null) {
+  if (Boolean(record.usedAt)) {
     return {
       valid: false,
       error: "This password reset link has already been used. Please request a new one.",
     };
   }
 
-  if (record.expiresAt < new Date()) {
+  const expiresAtMs = parseTimestampMs(record.expiresAt);
+  if (Number.isNaN(expiresAtMs) || expiresAtMs < Date.now()) {
     return {
       valid: false,
       error: "This password reset link has expired. Please request a new one.",
     };
   }
 
+  const user = await db.user.findUnique({
+    where: { id: record.userId },
+    select: { id: true, email: true },
+  });
+
+  if (!user) {
+    return { valid: false, error: "Invalid or nonexistent password reset link." };
+  }
+
   return {
     valid: true,
     userId: record.userId,
-    userEmail: record.user.email,
+    userEmail: user.email,
   };
 }
 
@@ -176,17 +193,15 @@ export async function resetPasswordWithToken(
   const newHash = await bcrypt.hash(newPassword, 12);
   const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
 
-  // Invalidate token and update user password atomically
-  await db.$transaction([
-    db.user.update({
-      where: { id: verification.userId },
-      data: { passwordHash: newHash },
-    }),
-    db.passwordResetToken.update({
-      where: { tokenHash },
-      data: { usedAt: new Date() },
-    }),
-  ]);
+  // Update user password and mark token as used sequentially (db-proxy delegates to Supabase REST)
+  await db.user.update({
+    where: { id: verification.userId },
+    data: { passwordHash: newHash },
+  });
+  await db.passwordResetToken.update({
+    where: { tokenHash },
+    data: { usedAt: new Date() },
+  });
 
   return { success: true };
 }

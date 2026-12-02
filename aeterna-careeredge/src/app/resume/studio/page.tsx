@@ -3,7 +3,7 @@
 
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
-import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { db } from "@/lib/db";
 import { StudentLayout } from "@/components/layouts/student-layout";
 import { ResumeStudioClient } from "./studio-client";
 
@@ -14,20 +14,24 @@ export default async function ResumeStudioPage() {
     redirect("/login");
   }
 
-  const supabase = getSupabaseAdmin();
-
-  const [
-    { data: userRow },
-    { data: profileRow },
-    { data: resumesRows },
-  ] = await Promise.all([
-    supabase.from("users").select("id, name, email").eq("id", session.userId).maybeSingle(),
-    supabase.from("student_profiles").select("academicDomain, preferredJobRole").eq("userId", session.userId).maybeSingle(),
-    supabase
-      .from("resumes")
-      .select("id, title, targetRole, templateId, atsScore, createdAt, updatedAt")
-      .eq("userId", session.userId)
-      .order("updatedAt", { ascending: false }),
+  const [userRow, resumesRows] = await Promise.all([
+    db.user.findUnique({
+      where: { id: session.userId },
+      select: { id: true, name: true, email: true },
+    }),
+    db.resume.findMany({
+      where: { userId: session.userId },
+      select: {
+        id: true,
+        title: true,
+        targetRole: true,
+        templateId: true,
+        atsScore: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+      orderBy: { updatedAt: "desc" },
+    }),
   ]);
 
   if (!userRow) {

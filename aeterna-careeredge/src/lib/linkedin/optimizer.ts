@@ -5,6 +5,12 @@
 import { ServerAiService } from "@/lib/ai/provider";
 
 export type LinkedInSectionType = "HEADLINE" | "ABOUT" | "EXPERIENCE" | "FEATURED";
+export type LinkedInImprovementGoal =
+  | "clarity"
+  | "professional"
+  | "achievements"
+  | "keywords"
+  | "recruiter";
 
 export interface OptimizedSectionResult {
   sectionType: LinkedInSectionType;
@@ -28,6 +34,7 @@ export interface OptimizeLinkedInParams {
   course?: string;
   experiences?: Array<{ title: string; company: string; duration?: string; description?: string }>;
   variation?: number;
+  goal?: LinkedInImprovementGoal;
   bypassCache?: boolean;
 }
 
@@ -44,6 +51,7 @@ export async function optimizeLinkedInSection(params: OptimizeLinkedInParams): P
     course = "Graduate Degree",
     experiences = [],
     variation = 1,
+    goal,
     bypassCache = true,
   } = params;
 
@@ -59,6 +67,19 @@ export async function optimizeLinkedInSection(params: OptimizeLinkedInParams): P
           )
           .join("\n")
       : "Hands-on academic coursework and practical projects.";
+
+  const goalDirective =
+    goal === "clarity"
+      ? "Goal: Improve clarity — make sentences concise, direct, and easy to scan."
+      : goal === "professional"
+        ? "Goal: Make it more professional — elevate tone while keeping it natural and authentic."
+        : goal === "achievements"
+          ? "Goal: Highlight achievements — emphasize concrete outcomes and contributions without inventing metrics."
+          : goal === "keywords"
+            ? "Goal: Optimize keywords — weave in relevant domain and role keywords naturally."
+            : goal === "recruiter"
+              ? "Goal: Make it more recruiter-friendly — foreground role fit, core skills, and readiness."
+              : "";
 
   const variationDirective =
     variation === 2
@@ -81,7 +102,7 @@ ${expSummary}
 
 VARIATION DIRECTIVE (Iteration #${variation}):
 ${variationDirective}
-Do NOT produce identical phrasing to prior standard outputs. Use distinctive vocabulary and sentence structure.
+${goalDirective ? `${goalDirective}\n` : ""}Do NOT produce identical phrasing to prior standard outputs. Use distinctive vocabulary and sentence structure.
 
 CRITICAL INVARIANTS:
 1. Never invent fake companies, metrics, or degrees. Use the candidate's real experiences and skills.

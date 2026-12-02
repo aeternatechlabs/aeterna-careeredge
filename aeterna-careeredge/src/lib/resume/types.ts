@@ -78,12 +78,16 @@ export interface ResumeContactInfo {
 }
 
 export type ResumeTemplateId =
+  | "ats-classic"
   | "standard-modern"
+  | "minimal-elegant"
+  | "graduate-fresher"
   | "executive-classic"
   | "tech-minimal"
   | "two-column-sidebar"
   | "academic-clinical"
-  | "creative-portfolio";
+  | "creative-portfolio"
+  | "corporate-professional";
 
 export interface TemplateDefinition {
   id: ResumeTemplateId;
@@ -92,6 +96,7 @@ export interface TemplateDefinition {
   atsRating: "ATS-Safe" | "Standard ATS" | "Visual / Direct";
   isAtsSafe: boolean;
   recommendedFor: string;
+  layoutCategory?: string;
 }
 
 export interface ResumeColors {

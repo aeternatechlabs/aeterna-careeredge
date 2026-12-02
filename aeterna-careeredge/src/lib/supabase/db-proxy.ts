@@ -512,19 +512,41 @@ export function createSupabasePrismaProxy(getSupabase: () => SupabaseClient | nu
             const supabase = getSupabase();
             if (!supabase) throw new Error(`Supabase client unavailable for ${modelKey}.findMany`);
             const { selectStr, relations } = splitSelectAndRelations(tableName, args?.select, args?.include);
-            let query = supabase.from(tableName).select(selectStr);
-            query = applyWhere(query, args?.where);
-            query = applyOrderBy(query, args?.orderBy);
 
-            if (typeof args?.take === "number" && typeof args?.skip === "number") {
-              query = query.range(args.skip, args.skip + args.take - 1);
-            } else if (typeof args?.take === "number") {
-              query = query.limit(args.take);
+            const buildBaseQuery = () => {
+              let q = supabase.from(tableName).select(selectStr);
+              q = applyWhere(q, args?.where);
+              q = applyOrderBy(q, args?.orderBy);
+              return q;
+            };
+
+            let rows: any[] = [];
+            const PAGE_SIZE = 1000;
+
+            if (typeof args?.take === "number" && args.take <= PAGE_SIZE) {
+              let query = buildBaseQuery();
+              if (typeof args?.skip === "number") {
+                query = query.range(args.skip, args.skip + args.take - 1);
+              } else {
+                query = query.limit(args.take);
+              }
+              const { data, error } = await query;
+              if (error) throw new Error(error.message);
+              rows = data || [];
+            } else {
+              let offset = typeof args?.skip === "number" ? args.skip : 0;
+              const remainingLimit = typeof args?.take === "number" ? args.take : Infinity;
+              while (rows.length < remainingLimit) {
+                const chunkSize = Math.min(PAGE_SIZE, remainingLimit - rows.length);
+                const { data, error } = await buildBaseQuery().range(offset, offset + chunkSize - 1);
+                if (error) throw new Error(error.message);
+                const batch = data || [];
+                rows.push(...batch);
+                if (batch.length < chunkSize) break;
+                offset += batch.length;
+              }
             }
 
-            const { data, error } = await query;
-            if (error) throw new Error(error.message);
-            const rows = data || [];
             if (Object.keys(relations).length > 0) {
               return Promise.all(rows.map((r: any) => resolveRelationsForRow(supabase, tableName, r, relations)));
             }

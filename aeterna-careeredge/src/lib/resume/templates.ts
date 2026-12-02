@@ -5,13 +5,77 @@
 import type { TemplateDefinition, ResumeStyleConfig, ResumeColors } from "./types";
 
 export const RESUME_TEMPLATES: Record<string, TemplateDefinition> = {
-  "standard-modern": {
-    id: "standard-modern",
-    name: "Standard Modern",
-    description: "Crisp single-column layout with clean section dividers. Maximum ATS readability.",
+  "ats-classic": {
+    id: "ats-classic",
+    name: "ATS Classic",
+    description: "Simple, clean, traditional single-column layout built for maximum ATS parsing accuracy.",
     atsRating: "ATS-Safe",
     isAtsSafe: true,
-    recommendedFor: "Engineering, IT, Corporate & General Graduates",
+    recommendedFor: "All job applications, campus placements & automated portals",
+    layoutCategory: "Single Column",
+  },
+  "standard-modern": {
+    id: "standard-modern",
+    name: "Modern Professional",
+    description: "Contemporary typography with balanced spacing and subtle maroon section dividers.",
+    atsRating: "ATS-Safe",
+    isAtsSafe: true,
+    recommendedFor: "Experienced professionals, analysts & cross-functional roles",
+    layoutCategory: "Modern Single Column",
+  },
+  "minimal-elegant": {
+    id: "minimal-elegant",
+    name: "Minimal Elegant",
+    description: "Refined whitespace, centered header, and ultra-clean hairline dividers.",
+    atsRating: "ATS-Safe",
+    isAtsSafe: true,
+    recommendedFor: "Consulting, Strategy, Product & Editorial roles",
+    layoutCategory: "Minimal Centered",
+  },
+  "graduate-fresher": {
+    id: "graduate-fresher",
+    name: "Graduate / Fresher",
+    description: "Prioritizes education, skills, projects, and internships for students entering the workforce.",
+    atsRating: "ATS-Safe",
+    isAtsSafe: true,
+    recommendedFor: "Final-year students, fresh graduates & internship applicants",
+    layoutCategory: "Education-First",
+  },
+  "tech-minimal": {
+    id: "tech-minimal",
+    name: "Technical Professional",
+    description: "High-density technical layout prioritizing skills, projects, and engineering impact.",
+    atsRating: "ATS-Safe",
+    isAtsSafe: true,
+    recommendedFor: "Software Engineers, DevOps, Data Scientists & IT",
+    layoutCategory: "Compact Technical",
+  },
+  "creative-portfolio": {
+    id: "creative-portfolio",
+    name: "Creative Portfolio",
+    description: "Expressive header banner and project showcase framing for design-led roles.",
+    atsRating: "Visual / Direct",
+    isAtsSafe: false,
+    recommendedFor: "Design, UX/UI, Marketing, Media & Architecture",
+    layoutCategory: "Creative Banner",
+  },
+  "academic-clinical": {
+    id: "academic-clinical",
+    name: "Academic Professional",
+    description: "Structured partitions for education, research, clinical rotations, and publications.",
+    atsRating: "ATS-Safe",
+    isAtsSafe: true,
+    recommendedFor: "Nursing, Healthcare, Research, Teaching & Academia",
+    layoutCategory: "Academic / Clinical",
+  },
+  "corporate-professional": {
+    id: "corporate-professional",
+    name: "Corporate Professional",
+    description: "Structured, conservative executive layout with formal serif headings.",
+    atsRating: "ATS-Safe",
+    isAtsSafe: true,
+    recommendedFor: "Commerce, Finance, Law, Business & Administration",
+    layoutCategory: "Executive Structured",
   },
   "executive-classic": {
     id: "executive-classic",
@@ -20,14 +84,7 @@ export const RESUME_TEMPLATES: Record<string, TemplateDefinition> = {
     atsRating: "ATS-Safe",
     isAtsSafe: true,
     recommendedFor: "Law, Finance, Management & Senior Roles",
-  },
-  "tech-minimal": {
-    id: "tech-minimal",
-    name: "Tech Minimal",
-    description: "High-density clean typography with subtle monospace accents for tech stacks.",
-    atsRating: "ATS-Safe",
-    isAtsSafe: true,
-    recommendedFor: "Software Engineers, DevOps, Data Scientists",
+    layoutCategory: "Executive Centered",
   },
   "two-column-sidebar": {
     id: "two-column-sidebar",
@@ -35,28 +92,105 @@ export const RESUME_TEMPLATES: Record<string, TemplateDefinition> = {
     description: "Distributes contact, skills, and certifications into a distinct left column.",
     atsRating: "Visual / Direct",
     isAtsSafe: false,
-    recommendedFor: "Direct Recruiter Review, Networking & Career Fairs (Non-ATS)",
-  },
-  "academic-clinical": {
-    id: "academic-clinical",
-    name: "Academic & Clinical",
-    description: "Structured partitions tailored for hospital clinical rotations, council registrations, and pedagogy.",
-    atsRating: "ATS-Safe",
-    isAtsSafe: true,
-    recommendedFor: "Nursing, Healthcare, Teaching & Academia",
-  },
-  "creative-portfolio": {
-    id: "creative-portfolio",
-    name: "Creative Portfolio",
-    description: "Expressive header banner and project showcase framing for design-led roles.",
-    atsRating: "Standard ATS",
-    isAtsSafe: false,
-    recommendedFor: "Design, UX/UI, Marketing & Creative Media",
+    recommendedFor: "Direct Recruiter Review, Networking & Career Fairs",
+    layoutCategory: "Two-Column Sidebar",
   },
 };
 
 export function getTemplatePreset(templateId: string): Partial<ResumeStyleConfig> {
   switch (templateId) {
+    case "ats-classic":
+      return {
+        templateId: "ats-classic",
+        fonts: { heading: "Inter", body: "Inter" },
+        colors: {
+          accent: "#111827",
+          heading: "#111827",
+          body: "#1F2937",
+          link: "#1D4ED8",
+          background: "#FFFFFF",
+          sidebar: "#F9FAFB",
+        },
+        fontSizes: { name: 22, headings: 12.5, body: 10 },
+        spacing: { margins: "standard", sectionSpacing: 14, lineHeight: 1.4, bulletIndent: 16 },
+        layout: {
+          columnLayout: "single",
+          headerAlignment: "left",
+          showPhoto: false,
+          dateFormat: "MMM YYYY",
+          showContactIcons: false,
+          dividerStyle: "solid",
+        },
+      };
+    case "minimal-elegant":
+      return {
+        templateId: "minimal-elegant",
+        fonts: { heading: "Plus Jakarta Sans", body: "Inter" },
+        colors: {
+          accent: "#475569",
+          heading: "#0F172A",
+          body: "#334155",
+          link: "#334155",
+          background: "#FFFFFF",
+          sidebar: "#F8FAFC",
+        },
+        fontSizes: { name: 23, headings: 12, body: 9.5 },
+        spacing: { margins: "relaxed", sectionSpacing: 18, lineHeight: 1.5, bulletIndent: 16 },
+        layout: {
+          columnLayout: "single",
+          headerAlignment: "center",
+          showPhoto: false,
+          dateFormat: "MMM YYYY",
+          showContactIcons: false,
+          dividerStyle: "subtle",
+        },
+      };
+    case "graduate-fresher":
+      return {
+        templateId: "graduate-fresher",
+        fonts: { heading: "Plus Jakarta Sans", body: "Inter" },
+        colors: {
+          accent: "#7A0F1F",
+          heading: "#2B1B1B",
+          body: "#374151",
+          link: "#7A0F1F",
+          background: "#FFFFFF",
+          sidebar: "#FFF9F7",
+        },
+        fontSizes: { name: 22, headings: 13, body: 10 },
+        spacing: { margins: "standard", sectionSpacing: 15, lineHeight: 1.45, bulletIndent: 16 },
+        layout: {
+          columnLayout: "single",
+          headerAlignment: "left",
+          showPhoto: false,
+          dateFormat: "YYYY",
+          showContactIcons: true,
+          dividerStyle: "solid",
+        },
+      };
+    case "corporate-professional":
+      return {
+        templateId: "corporate-professional",
+        fonts: { heading: "Georgia", body: "Inter" },
+        colors: {
+          accent: "#1E3A8A",
+          heading: "#0F172A",
+          body: "#1E293B",
+          link: "#1E3A8A",
+          background: "#FFFFFF",
+          sidebar: "#F1F5F9",
+        },
+        fontSizes: { name: 23, headings: 13, body: 10 },
+        spacing: { margins: "standard", sectionSpacing: 16, lineHeight: 1.4, bulletIndent: 16 },
+        layout: {
+          columnLayout: "two-column-left",
+          headerAlignment: "left",
+          showPhoto: false,
+          dateFormat: "MMM YYYY",
+          showContactIcons: true,
+          dividerStyle: "solid",
+        },
+      };
     case "executive-classic":
       return {
         templateId: "executive-classic",

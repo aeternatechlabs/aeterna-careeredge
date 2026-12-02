@@ -200,6 +200,7 @@ export async function ensureFullStackDeveloperRoadmapSeeded(): Promise<{
         data: {
           phaseId: phase.id,
           slug: tDef.slug,
+          topicKey: `${FULL_STACK_ROADMAP_META.slug}:${tDef.slug}`,
           orderIndex: tIdx + 1,
           title: tDef.title,
           overview: tDef.overview,
@@ -875,6 +876,7 @@ export async function activateDomainStarterRoadmap(
           data: {
             phaseId: phase.id,
             slug: topicDef.slug,
+            topicKey: `${template.slug}:${topicDef.slug}`,
             orderIndex: topicDef.orderIndex,
             title: topicDef.title,
             overview: topicDef.overview,

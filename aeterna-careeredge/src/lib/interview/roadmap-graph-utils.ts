@@ -324,7 +324,7 @@ export function buildRoadmapGraphData(params: {
           style: {
             stroke,
             strokeWidth: touchesSelected ? 2.5 : prereqCompleted ? 2 : 1.5,
-            strokeDasharray: prereqCompleted || touchesSelected ? undefined : "5 4",
+            strokeDasharray: prereqCompleted ? undefined : "5 4",
           },
           markerEnd: {
             type: MarkerType.ArrowClosed,

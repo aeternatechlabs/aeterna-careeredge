@@ -77,7 +77,7 @@ export async function authorizeDocumentAccess(
   documentId: string,
   authenticatedUserId: string
 ): Promise<StoredFileMetadata | null> {
-  const supabase = getSupabaseAdmin();
+  const supabase = process.env.USE_LOCAL_PRISMA === "true" ? null : getSupabaseAdmin();
   let doc: {
     id: string;
     originalFileName: string;
@@ -178,7 +178,7 @@ export async function storeStudentDocument({
   // Save via active storage provider (outside public/)
   await provider.upload(storageKey, buffer, mimeType);
 
-  const supabase = getSupabaseAdmin();
+  const supabase = process.env.USE_LOCAL_PRISMA === "true" ? null : getSupabaseAdmin();
   let record: {
     id: string;
     originalFileName: string;

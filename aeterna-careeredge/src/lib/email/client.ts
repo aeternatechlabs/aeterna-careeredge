@@ -21,10 +21,16 @@ export interface SendEmailResult {
   simulated?: boolean;
 }
 
-const defaultFrom =
-  (process.env.EMAIL_FROM || "").trim() || "Aeterna CareerEdge <noreply@careeredge.aeterna.education>";
-const companyLeadsEmail =
-  (process.env.COMPANY_LEADS_EMAIL || "").trim() || "leads@aeterna.education";
+function getDefaultFrom(): string {
+  return (
+    (process.env.EMAIL_FROM || "").trim() ||
+    "Aeterna CareerEdge <noreply@notifications.aeternatechlabs.com>"
+  );
+}
+
+function getCompanyLeadsEmail(): string {
+  return (process.env.COMPANY_LEADS_EMAIL || "").trim() || "anuj.d@aeternatechlabs.com";
+}
 
 function parseSender(fromStr: string): { name: string; email: string } {
   const match = fromStr.match(/^(.*?)\s*<(.+?)>$/);
@@ -48,7 +54,7 @@ async function sendViaBrevo(
   apiKey: string,
   params: SendEmailParams
 ): Promise<SendEmailResult> {
-  const { to, subject, html, text, from = defaultFrom, replyTo } = params;
+  const { to, subject, html, text, from = getDefaultFrom(), replyTo } = params;
 
   const sender = parseSender(from);
   if (process.env.BREVO_SENDER_EMAIL) {
@@ -120,7 +126,7 @@ async function sendViaResend(
   apiKey: string,
   params: SendEmailParams
 ): Promise<SendEmailResult> {
-  const { to, subject, html, text, from = defaultFrom, replyTo } = params;
+  const { to, subject, html, text, from = getDefaultFrom(), replyTo } = params;
 
   try {
     const resend = new Resend(apiKey);
@@ -150,7 +156,7 @@ async function sendViaResend(
  * Unified transactional email dispatcher supporting Brevo and Resend with dev fallback.
  */
 export async function sendEmail(params: SendEmailParams): Promise<SendEmailResult> {
-  const { to, subject, html, text, from = defaultFrom } = params;
+  const { to, subject, html, text, from = getDefaultFrom() } = params;
 
   const brevoApiKey = (process.env.BREVO_API_KEY || "").trim();
   const resendApiKey = (process.env.RESEND_API_KEY || "").trim();
@@ -298,7 +304,7 @@ export async function sendLeadNotificationEmail(lead: {
   `;
 
   return sendEmail({
-    to: companyLeadsEmail,
+    to: getCompanyLeadsEmail(),
     subject,
     html,
     replyTo: lead.email,

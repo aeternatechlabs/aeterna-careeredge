@@ -17,7 +17,7 @@ export async function GET(
     }
 
     const { id } = await params;
-    const supabase = getSupabaseAdmin();
+    const supabase = process.env.USE_LOCAL_PRISMA === "true" ? null : getSupabaseAdmin();
     let resume: any = null;
 
     if (supabase) {
@@ -59,7 +59,7 @@ export async function PUT(
     }
 
     const { id } = await params;
-    const supabase = getSupabaseAdmin();
+    const supabase = process.env.USE_LOCAL_PRISMA === "true" ? null : getSupabaseAdmin();
     let existing: any = null;
 
     if (supabase) {
@@ -135,7 +135,7 @@ export async function DELETE(
     }
 
     const { id } = await params;
-    const supabase = getSupabaseAdmin();
+    const supabase = process.env.USE_LOCAL_PRISMA === "true" ? null : getSupabaseAdmin();
     let existing: any = null;
 
     if (supabase) {

@@ -1197,6 +1197,7 @@ model RoadmapTopic {
   phase                  RoadmapPhase              @relation(fields: [phaseId], references: [id], onDelete: Cascade)
 
   slug                   String
+  topicKey               String?
   orderIndex             Int
   title                  String
   overview               String
@@ -1221,6 +1222,7 @@ model RoadmapTopic {
 
   @@unique([phaseId, slug])
   @@index([phaseId, orderIndex])
+  @@index([topicKey])
   @@map("roadmap_topics")
 }
 

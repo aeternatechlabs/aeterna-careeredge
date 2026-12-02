@@ -22,7 +22,7 @@ export async function recordConsent(params: {
   userAgent?: string;
   version?: string;
 }) {
-  const supabase = getSupabaseAdmin();
+  const supabase = process.env.USE_LOCAL_PRISMA === "true" ? null : getSupabaseAdmin();
   if (supabase) {
     const { data, error } = await supabase
       .from("consent_records")

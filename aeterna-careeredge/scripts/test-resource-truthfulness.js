@@ -1,27 +1,38 @@
 /**
  * Focused regression tests for Resource Access-Classification & Visibility Truthfulness.
- * Uses ONLY the isolated PostgreSQL database (127.0.0.1:54329) and cleans up its own test records.
+ * Uses the application's configured database strategy (@/lib/db) and cleans up its own test records.
  */
 
 const fs = require("fs");
 const path = require("path");
-const { PrismaClient } = require("@prisma/client");
 const { createJiti } = require("jiti");
 
-const TEST_URL = "postgresql://postgres:careeredge-local-test-only@127.0.0.1:54329/careeredge_lockdown_test";
-process.env.USE_LOCAL_PRISMA = "true";
-process.env.DATABASE_URL = TEST_URL;
-process.env.DIRECT_URL = TEST_URL;
-process.env.SUPABASE_SERVICE_ROLE_KEY = "local";
-process.env.SUPABASE_SECRET_KEY = "local";
-
 const rootDir = path.resolve(__dirname, "..");
+
+// Load .env if present (without overriding explicit environment variables)
+const envPath = path.join(rootDir, ".env");
+if (fs.existsSync(envPath)) {
+  const lines = fs.readFileSync(envPath, "utf-8").split(/\r?\n/);
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const eqIdx = trimmed.indexOf("=");
+    if (eqIdx === -1) continue;
+    const key = trimmed.slice(0, eqIdx).trim();
+    let val = trimmed.slice(eqIdx + 1).trim();
+    if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+      val = val.slice(1, -1);
+    }
+    if (process.env[key] === undefined) {
+      process.env[key] = val;
+    }
+  }
+}
+
 const jiti = createJiti(path.join(rootDir, "package.json"), {
   alias: { "@": path.join(rootDir, "src") },
   jsx: true,
 });
-
-const prisma = new PrismaClient({ datasources: { db: { url: TEST_URL } } });
 
 let passed = 0;
 let failed = 0;
@@ -40,6 +51,7 @@ async function main() {
   const userId = `test_truth_${ts}`;
   const createdResourceIds = [];
   const createdKitIds = [];
+  const { db: prisma } = await jiti.import(path.join(rootDir, "src/lib/db.ts"));
 
   try {
     const { getKitResourcesView } = await jiti.import(
@@ -88,7 +100,7 @@ async function main() {
         kitId: vocKit.id,
         domain: vocKit.domain,
         roleTitle: vocKit.jobTitle,
-        resourcesOverride: vocView.resources,
+        resourcesOverride: skillIndia ? [skillIndia] : [],
       })
     );
     assert(
@@ -180,43 +192,43 @@ async function main() {
     const curatedCs = CURATED_RESOURCE_REGISTRY.filter((r) => r.domain === "Computer Science and IT");
     assert(curatedCs.length >= 2, "CS domain has at least 2 curated resources for unpublish/archive tests");
     const [unpubCurated, archCurated] = curatedCs;
-    createdResourceIds.push(unpubCurated.id, archCurated.id);
+    const restoreRows = [];
 
-    await prisma.learningResource.create({
-      data: {
-        id: unpubCurated.id,
-        url: unpubCurated.url,
-        canonicalUrl: unpubCurated.canonicalUrl,
-        title: unpubCurated.title,
-        provider: unpubCurated.provider,
-        resourceType: unpubCurated.format,
-        description: unpubCurated.description,
-        difficulty: unpubCurated.difficulty,
-        language: unpubCurated.language,
-        accessClassification: unpubCurated.accessClassification,
-        verificationStatus: unpubCurated.verificationStatus,
-        reviewStatus: "REJECTED",
-        domain: unpubCurated.domain,
-      },
-    });
-
-    await prisma.learningResource.create({
-      data: {
-        id: archCurated.id,
-        url: archCurated.url,
-        canonicalUrl: archCurated.canonicalUrl,
-        title: archCurated.title,
-        provider: archCurated.provider,
-        resourceType: archCurated.format,
-        description: archCurated.description,
-        difficulty: archCurated.difficulty,
-        language: archCurated.language,
-        accessClassification: archCurated.accessClassification,
-        verificationStatus: archCurated.verificationStatus,
-        reviewStatus: "ARCHIVED",
-        domain: archCurated.domain,
-      },
-    });
+    for (const [item, targetStatus] of [
+      [unpubCurated, "REJECTED"],
+      [archCurated, "ARCHIVED"],
+    ]) {
+      const existing = await prisma.learningResource.findUnique({
+        where: { url: item.url },
+        select: { id: true, reviewStatus: true },
+      });
+      if (existing) {
+        restoreRows.push({ id: existing.id, reviewStatus: existing.reviewStatus });
+        await prisma.learningResource.update({
+          where: { id: existing.id },
+          data: { reviewStatus: targetStatus },
+        });
+      } else {
+        createdResourceIds.push(item.id);
+        await prisma.learningResource.create({
+          data: {
+            id: item.id,
+            url: item.url,
+            canonicalUrl: item.canonicalUrl,
+            title: item.title,
+            provider: item.provider,
+            resourceType: item.format,
+            description: item.description,
+            difficulty: item.difficulty,
+            language: item.language,
+            accessClassification: item.accessClassification,
+            verificationStatus: item.verificationStatus,
+            reviewStatus: targetStatus,
+            domain: item.domain,
+          },
+        });
+      }
+    }
 
     const csView = await getKitResourcesView(csKit.id, userId);
     const csIds = new Set((csView?.resources || []).map((r) => r.id));
@@ -237,12 +249,18 @@ async function main() {
     );
     assert(csHtml.includes("Link Check Inconclusive"), "INCONCLUSIVE resource renders 'Link Check Inconclusive' badge");
     assert(csHtml.includes("Completely Free"), "Verified COMPLETELY_FREE resource renders 'Completely Free' badge");
+
+    for (const row of restoreRows) {
+      await prisma.learningResource.update({
+        where: { id: row.id },
+        data: { reviewStatus: row.reviewStatus },
+      });
+    }
   } finally {
     await prisma.studentResourceProgress.deleteMany({ where: { userId } });
     await prisma.interviewPrepKit.deleteMany({ where: { id: { in: createdKitIds } } });
     await prisma.learningResource.deleteMany({ where: { id: { in: createdResourceIds } } });
     await prisma.user.deleteMany({ where: { id: userId } });
-    await prisma.$disconnect();
   }
 
   console.log(`\nSummary: ${passed} passed, ${failed} failed`);

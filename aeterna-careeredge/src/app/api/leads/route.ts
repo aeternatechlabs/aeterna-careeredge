@@ -198,7 +198,7 @@ export async function POST(req: NextRequest) {
 
     // 7. Dispatch Email Notification via Brevo/Resend to the company inbox
     try {
-      await sendLeadNotificationEmail({
+      const emailResult = await sendLeadNotificationEmail({
         name: name.trim(),
         email: normalizedEmail,
         mobile: normalizedMobile,
@@ -207,6 +207,13 @@ export async function POST(req: NextRequest) {
         interest: interest.trim(),
         counsellorConsent: Boolean(counsellorConsent),
       });
+      if (!emailResult.success) {
+        console.error("[Lead Capture Email Failed]:", {
+          provider: emailResult.provider,
+          error: emailResult.error,
+          leadId: savedLeadId,
+        });
+      }
     } catch (emailError) {
       console.error("[Lead Capture Email Error]:", emailError);
     }

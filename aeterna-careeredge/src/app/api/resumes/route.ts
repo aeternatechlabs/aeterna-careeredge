@@ -7,6 +7,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { generateId } from "@/lib/supabase/db-proxy";
 import { db } from "@/lib/db";
 import { getFrameworkForDomain } from "@/lib/resume/frameworks";
+import { checkEntitlement, recordUsage } from "@/lib/monetization/entitlements";
 
 export async function GET(req: NextRequest) {
   try {
@@ -15,7 +16,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const supabase = getSupabaseAdmin();
+    const supabase = process.env.USE_LOCAL_PRISMA === "true" ? null : getSupabaseAdmin();
     if (supabase) {
       const { data: resumes, error } = await supabase
         .from("resumes")
@@ -50,6 +51,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    const entitlement = await checkEntitlement(session.userId, "RESUME_CREATION");
+    if (!entitlement.allowed) {
+      return NextResponse.json(
+        {
+          error: entitlement.reason,
+          code: "QUOTA_EXHAUSTED",
+          meter: entitlement.meter,
+          planName: entitlement.plan.displayName,
+        },
+        { status: 402 }
+      );
+    }
+
     const body = await req.json();
     const {
       title,
@@ -59,7 +73,7 @@ export async function POST(req: NextRequest) {
       domain: inputDomain,
     } = body;
 
-    const supabase = getSupabaseAdmin();
+    const supabase = process.env.USE_LOCAL_PRISMA === "true" ? null : getSupabaseAdmin();
 
     // Load Student Passport data if importing
     let user: any = null;
@@ -305,6 +319,14 @@ export async function POST(req: NextRequest) {
         },
       });
     }
+
+    await recordUsage({
+      userId: session.userId,
+      featureKey: "RESUME_CREATION",
+      operationType: "RESUME_CREATION",
+      provider: "system",
+      model: "internal",
+    });
 
     return NextResponse.json({ resume: newResume }, { status: 201 });
   } catch (err: unknown) {
