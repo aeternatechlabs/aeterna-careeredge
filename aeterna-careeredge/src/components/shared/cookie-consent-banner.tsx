@@ -25,9 +25,23 @@ export function CookieConsentBanner() {
     setMounted(true);
     const existing = getStoredConsent();
     if (!existing) {
-      // Delay slightly for smooth page entrance
-      const timer = setTimeout(() => setVisible(true), 1000);
-      return () => clearTimeout(timer);
+      // Show on first scroll/interaction or after idle delay so above-the-fold Hero remains LCP
+      let shown = false;
+      const show = () => {
+        if (shown) return;
+        shown = true;
+        setVisible(true);
+        window.removeEventListener("scroll", show);
+        window.removeEventListener("pointerdown", show);
+      };
+      window.addEventListener("scroll", show, { passive: true, once: true });
+      window.addEventListener("pointerdown", show, { passive: true, once: true });
+      const timer = setTimeout(show, 4500);
+      return () => {
+        clearTimeout(timer);
+        window.removeEventListener("scroll", show);
+        window.removeEventListener("pointerdown", show);
+      };
     } else {
       setAnalyticsEnabled(existing.analytics);
       setPreferencesEnabled(existing.preferences);

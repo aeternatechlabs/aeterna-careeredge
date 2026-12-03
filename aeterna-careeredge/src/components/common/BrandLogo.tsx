@@ -22,14 +22,14 @@ export function BrandLogo({
   return (
     <Link
       href={href}
-      aria-label="Aeterna CareerEdge home"
       className={`inline-flex shrink-0 items-center gap-2 ${className}`}
     >
       <Image
         src="/assets/logos/company-logo.webp"
         alt=""
-        width={60}
-        height={60}
+        width={42}
+        height={42}
+        sizes="42px"
         priority
         className="h-10 w-10 shrink-0 object-contain"
       />

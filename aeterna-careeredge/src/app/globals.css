@@ -661,6 +661,34 @@ img, video {
   height: auto;
 }
 
+/* Lightweight GPU-composited Hero animations (0 JS, LCP-safe) */
+@keyframes hero-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes hero-slide {
+  0% {
+    transform: translateX(18px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+.animate-hero-float {
+  animation: hero-float 4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-hero-slide {
+  animation: hero-slide 0.6s ease-out both;
+}
+
 /* Accessible Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -713,6 +741,34 @@ img, video {
 img, video {
   max-width: 100%;
   height: auto;
+}
+
+/* Lightweight GPU-composited Hero animations (0 JS, LCP-safe) */
+@keyframes hero-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes hero-slide {
+  0% {
+    transform: translateX(18px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+.animate-hero-float {
+  animation: hero-float 4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-hero-slide {
+  animation: hero-slide 0.6s ease-out both;
 }
 
 /* Accessible Reduced Motion */

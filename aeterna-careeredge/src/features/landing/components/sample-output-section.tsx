@@ -48,9 +48,9 @@ function ResumePreview() {
 
       <div className="mt-6 space-y-5 text-left">
         <div>
-          <h4 className="text-xs font-bold uppercase tracking-wider text-primary">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-primary">
             Professional Summary
-          </h4>
+          </h3>
           <p className="mt-2 text-xs leading-6 text-secondary-text">
             Motivated computer science student interested in software
             development, problem-solving and building practical digital
@@ -59,9 +59,9 @@ function ResumePreview() {
         </div>
 
         <div>
-          <h4 className="text-xs font-bold uppercase tracking-wider text-primary">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-primary">
             Education
-          </h4>
+          </h3>
           <p className="mt-2 text-sm font-semibold text-foreground">
             Bachelor of Engineering
           </p>
@@ -71,9 +71,9 @@ function ResumePreview() {
         </div>
 
         <div>
-          <h4 className="text-xs font-bold uppercase tracking-wider text-primary">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-primary">
             Skills
-          </h4>
+          </h3>
           <div className="mt-2 flex flex-wrap gap-2">
             {["JavaScript", "React", "HTML", "CSS", "Problem Solving"].map(
               (skill) => (
@@ -89,9 +89,9 @@ function ResumePreview() {
         </div>
 
         <div>
-          <h4 className="text-xs font-bold uppercase tracking-wider text-primary">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-primary">
             Projects
-          </h4>
+          </h3>
           <p className="mt-2 text-sm font-semibold text-foreground">
             Student Portfolio Website
           </p>
@@ -122,9 +122,9 @@ function SopPreview() {
 
       <div className="mt-6 space-y-5 text-left">
         <div>
-          <h4 className="text-sm font-semibold text-foreground">
+          <h3 className="text-sm font-semibold text-foreground">
             Introduction
-          </h4>
+          </h3>
           <p className="mt-2 text-xs leading-6 text-secondary-text">
             My interest in technology developed through my academic journey and
             the practical projects that helped me understand how software can
@@ -133,9 +133,9 @@ function SopPreview() {
         </div>
 
         <div>
-          <h4 className="text-sm font-semibold text-foreground">
+          <h3 className="text-sm font-semibold text-foreground">
             Academic Background
-          </h4>
+          </h3>
           <p className="mt-2 text-xs leading-6 text-secondary-text">
             Through coursework and independent learning, I have developed an
             interest in programming, application development and collaborative
@@ -144,9 +144,9 @@ function SopPreview() {
         </div>
 
         <div>
-          <h4 className="text-sm font-semibold text-foreground">
+          <h3 className="text-sm font-semibold text-foreground">
             Future Goals
-          </h4>
+          </h3>
           <p className="mt-2 text-xs leading-6 text-secondary-text">
             I hope to deepen my knowledge, gain practical experience and
             contribute to meaningful technology projects in the future.

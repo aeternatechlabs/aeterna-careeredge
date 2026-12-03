@@ -35,6 +35,8 @@ function HoysalaBorder() {
       <img
         src="/assets/images/landing-footer/hoysala-border.svg"
         alt=""
+        width={1440}
+        height={24}
         aria-hidden="true"
         className="w-full h-full object-cover object-center block"
       />

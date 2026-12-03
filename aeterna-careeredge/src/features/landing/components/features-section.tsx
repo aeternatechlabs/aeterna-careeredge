@@ -114,13 +114,14 @@ export function FeaturesSection() {
               const Icon = feature.icon;
 
               return (
-                <Link key={feature.title} href="/login">
-                  <motion.li
-                    variants={fadeUp}
-                    whileHover={{ y: -6 }}
-                    transition={spring}
-                    className="group relative overflow-hidden rounded-3xl border border-border bg-background p-5 transition-[box-shadow,border-color,background-color] duration-300 hover:border-gold hover:bg-white hover:shadow-xl sm:p-6"
-                  >
+                <motion.li
+                  key={feature.title}
+                  variants={fadeUp}
+                  whileHover={{ y: -6 }}
+                  transition={spring}
+                  className="group relative overflow-hidden rounded-3xl border border-border bg-background p-5 transition-[box-shadow,border-color,background-color] duration-300 hover:border-gold hover:bg-white hover:shadow-xl sm:p-6"
+                >
+                  <Link href="/login" className="block">
                     {/* Accent line that grows in on hover */}
                     <div
                       aria-hidden="true"
@@ -153,8 +154,8 @@ export function FeaturesSection() {
                         className="transition-transform duration-300 group-hover:-translate-y-1 group-hover:translate-x-1 motion-reduce:transition-none"
                       />
                     </div>
-                  </motion.li>
-                </Link>
+                  </Link>
+                </motion.li>
               );
             })}
           </motion.ul>

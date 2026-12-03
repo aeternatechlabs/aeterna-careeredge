@@ -35,6 +35,9 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   const session = await getSession(req);
 
   if (!session) {
+    if (req.nextUrl.searchParams.get("optional") === "1") {
+      return NextResponse.json({ authenticated: false, user: null });
+    }
     return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
   }
 

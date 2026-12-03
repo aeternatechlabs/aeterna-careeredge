@@ -19,6 +19,7 @@ const notoKannada = Noto_Sans_Kannada({
   variable: "--font-noto-kannada",
   subsets: ["kannada"],
   display: "swap",
+  preload: false,
 });
 
 export const viewport: Viewport = {
